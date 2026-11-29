@@ -1,0 +1,156 @@
+// Intègre les plugins Kartouch au projet Android généré par Capacitor.
+// À lancer après « npx cap add android » (setup-android.ps1 le fait automatiquement).
+// Idempotent : on peut le relancer sans risque.
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const ANDROID = path.join(ROOT, 'android');
+// Paquet Java = appId de capacitor.config.json (suit un éventuel renommage via set-app-name.js).
+const APP_ID = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8')).appId;
+const PKG_DIR = path.join(ANDROID, 'app', 'src', 'main', 'java', ...APP_ID.split('.'));
+const MANIFEST = path.join(ANDROID, 'app', 'src', 'main', 'AndroidManifest.xml');
+const GRADLE = path.join(ANDROID, 'app', 'build.gradle');
+const BILLING = 'com.android.billingclient:billing:9.1.0';
+const LIBRETRODROID = 'com.github.Swordfish90:LibretroDroid:0.13.2'; // JitPack : nom exact du dépôt GitHub
+const ROOT_GRADLE = path.join(ANDROID, 'build.gradle');
+
+// Émulateurs dont Kartouch doit pouvoir détecter la présence (visibilité des paquets, Android 11+).
+// Pas de QUERY_ALL_PACKAGES : Google Play le refuse pour ce type d'app.
+const PACKAGES = [
+  'org.ppsspp.ppsspp', 'org.ppsspp.ppssppgold', 'xyz.aethersx2.android', 'com.github.stenzek.duckstation',
+  'org.dolphinemu.dolphinemu', 'io.github.lime3ds.android'
+];
+
+function fail(msg) { console.error('✖ ' + msg); process.exit(1); }
+if (!fs.existsSync(ANDROID)) fail('Dossier android/ absent : lance d’abord « npx cap add android ».');
+
+// 1. Plugins Java
+fs.mkdirSync(PKG_DIR, { recursive: true });
+for (const f of ['JarvisBillingPlugin.java', 'JarvisLauncherPlugin.java', 'JarvisPlayerActivity.java', 'KartouchUnzip.java']) {
+  const src = fs.readFileSync(path.join(ROOT, 'android-plugin', f), 'utf8').replace(/^package [\w.]+;/m, `package ${APP_ID};`);
+  fs.writeFileSync(path.join(PKG_DIR, f), src);
+  console.log('✔ ' + f + ' copié');
+}
+
+// 2. MainActivity : enregistrement des plugins locaux
+fs.writeFileSync(path.join(PKG_DIR, 'MainActivity.java'),
+`package ${APP_ID};
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(JarvisBillingPlugin.class);
+        registerPlugin(JarvisLauncherPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+`);
+console.log('✔ MainActivity.java : plugins enregistrés');
+
+// 3. Manifest : <queries>
+let manifest = fs.readFileSync(MANIFEST, 'utf8');
+manifest = manifest.replace(/\s*<!-- Kartouch queries -->[\s\S]*?<!-- \/Kartouch queries -->/, '');
+const queries = `
+    <!-- Kartouch queries -->
+    <queries>
+${PACKAGES.map(p => `        <package android:name="${p}" />`).join('\n')}
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" />
+        </intent>
+    </queries>
+    <!-- /Kartouch queries -->`;
+if (!/<application[\s>]/.test(manifest)) fail('AndroidManifest.xml inattendu (balise <application> introuvable).');
+manifest = manifest.replace(/(\s*<application[\s>])/, queries + '$1');
+// V105 — appels vocaux entre amis : micro (Capacitor demande l'autorisation au joueur au premier appel).
+manifest = manifest.replace(/\s*<!-- Kartouch voice -->[\s\S]*?<!-- \/Kartouch voice -->/, '');
+const voicePerms = `
+    <!-- Kartouch voice -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- /Kartouch voice -->`;
+manifest = manifest.replace(/(\s*<application[\s>])/, voicePerms + '$1');
+// Activité du lecteur intégré (plein écran, paysage)
+manifest = manifest.replace(/\s*<!-- Kartouch player -->[\s\S]*?<!-- \/Kartouch player -->/, '');
+const player = `
+        <!-- Kartouch player -->
+        <activity android:name=".JarvisPlayerActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <!-- /Kartouch player -->`;
+manifest = manifest.replace(/(\s*<\/application>)/, player + '$1');
+fs.writeFileSync(MANIFEST, manifest);
+console.log('✔ AndroidManifest.xml : <queries> ajouté');
+
+// 4. Dépendance Google Play Billing
+let gradle = fs.readFileSync(GRADLE, 'utf8');
+if (!gradle.includes('com.android.billingclient:billing')) {
+  gradle = gradle.replace(/dependencies\s*\{/, m => `${m}\n    implementation "${BILLING}"`);
+  fs.writeFileSync(GRADLE, gradle);
+  console.log('✔ build.gradle : ' + BILLING + ' ajouté');
+} else {
+  console.log('• build.gradle : Billing déjà présent');
+}
+gradle = fs.readFileSync(GRADLE, 'utf8');
+gradle = gradle.replace(/\n\s*implementation "com\.github\.swordfish90:libretrodroid:[^"]*"/, ""); // ancienne écriture (minuscules)
+if (!gradle.includes(LIBRETRODROID)) {
+  gradle = gradle.replace(/dependencies\s*\{/, m => `${m}\n    implementation "${LIBRETRODROID}"`);
+  console.log('✔ build.gradle : ' + LIBRETRODROID + ' ajouté');
+}
+// Les cœurs doivent être extraits sur le disque pour être chargés par chemin.
+if (!gradle.includes('useLegacyPackaging')) {
+  gradle = gradle.replace(/android\s*\{/, m => `${m}\n    packagingOptions { jniLibs { useLegacyPackaging true } }`);
+  console.log('✔ build.gradle : extraction des bibliothèques natives activée');
+}
+fs.writeFileSync(GRADLE, gradle);
+
+// Dépôt JitPack (LibretroDroid y est publié). Selon la version de Capacitor, les dépôts sont déclarés dans
+// build.gradle (allprojects) ou dans settings.gradle (dependencyResolutionManagement) : on gère les deux.
+const SETTINGS = path.join(ANDROID, 'settings.gradle');
+if (fs.existsSync(SETTINGS)) {
+  let st = fs.readFileSync(SETTINGS, 'utf8');
+  if (!st.includes('jitpack.io') && /dependencyResolutionManagement\s*\{[\s\S]*?repositories\s*\{/.test(st)) {
+    st = st.replace(/(dependencyResolutionManagement\s*\{[\s\S]*?repositories\s*\{)/, `$1\n        maven { url 'https://jitpack.io' }`);
+    fs.writeFileSync(SETTINGS, st);
+    console.log('✔ settings.gradle : dépôt JitPack ajouté');
+  }
+}
+// Dépôt JitPack (LibretroDroid y est publié)
+if (fs.existsSync(ROOT_GRADLE)) {
+  let rg = fs.readFileSync(ROOT_GRADLE, 'utf8');
+  if (!rg.includes('jitpack.io')) {
+    rg = rg.replace(/allprojects\s*\{\s*repositories\s*\{/, m => `${m}\n        maven { url 'https://jitpack.io' }`);
+    fs.writeFileSync(ROOT_GRADLE, rg);
+    console.log(rg.includes('jitpack.io') ? '✔ build.gradle (racine) : dépôt JitPack ajouté' : '⚠ Ajoute « maven { url \'https://jitpack.io\' } » aux dépôts du projet.');
+  }
+}
+// V77 — icône Kartouch (toutes densités + icône adaptative) et écran de démarrage, depuis assets/android/res
+// (fabriqués par scripts/make-brand.js). Remplace les images par défaut de Capacitor.
+const BRAND_RES = path.join(ROOT, 'assets', 'android', 'res');
+const APP_RES = path.join(ANDROID, 'app', 'src', 'main', 'res');
+if (fs.existsSync(BRAND_RES) && fs.existsSync(path.join(ANDROID, 'app'))) {
+  let n = 0;
+  const copy = (src, dst) => {
+    for (const f of fs.readdirSync(src)) {
+      const a = path.join(src, f), b = path.join(dst, f);
+      if (fs.statSync(a).isDirectory()) { fs.mkdirSync(b, { recursive: true }); copy(a, b); }
+      else { fs.copyFileSync(a, b); n++; }
+    }
+  };
+  copy(BRAND_RES, APP_RES);
+  const any = path.join(APP_RES, 'mipmap-anydpi-v26');
+  fs.mkdirSync(any, { recursive: true });
+  const adaptive = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
+  for (const f of ['ic_launcher.xml', 'ic_launcher_round.xml']) fs.writeFileSync(path.join(any, f), adaptive);
+  console.log(`✔ Icône et écran de démarrage Kartouch installés (${n} images)`);
+}
+console.log('\nTerminé. Lance « node scripts/fetch-cores.js », puis « npx cap sync android », puis ouvre le projet dans Android Studio.');

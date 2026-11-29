@@ -3,7 +3,7 @@ const APP_CONFIG = {
   // Nom affiché. Avant la publication : vérifier que « Kartouch » n’est pas une marque déposée (INPI / EUIPO)
   // (penser aussi à appName / appId dans capacitor.config.json).
   appName: 'Kartouch',
-  version: '126',
+  version: '127',
 
   // false = version vendable : aucun cœur sous licence non commerciale (Snes9x, Genesis Plus GX,
   // SMS Plus…). La Super Nintendo passe sur bsnes ; Mega Drive / Master System / Game Gear sont retirées.
@@ -16,7 +16,7 @@ const APP_CONFIG = {
   emulatorjsVersion: '4.2.3',
 
   // Adresse publique du code source (obligatoire avec la licence GPL-3.0 avant publication).
-  sourceUrl: '',
+  sourceUrl: 'https://github.com/lucifer5973/kartouch',
 
   // Adresse du serveur de vérification des achats (backend/server.js ; avec cloud/docker-compose.yml, c'est la
   // même adresse que cloudUrl). Vide = pas de vérification.
