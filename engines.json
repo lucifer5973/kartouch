@@ -1,0 +1,14 @@
+{
+  "_aide": "Si un émulateur est installé ailleurs, colle ici le chemin complet de son .exe (avec des doubles barres \\\\). Laisse vide sinon.",
+  "ppsspp": "",
+  "pcsx2": "",
+  "duckstation": "",
+  "dolphin": "",
+  "cemu": "",
+  "rpcs3": "",
+  "xemu": "",
+  "xenia": "",
+  "vita3k": "",
+  "azahar": "",
+  "flycast": ""
+}
