@@ -1,0 +1,58 @@
+#!/bin/bash
+# Lance l'émulateur demandé par le gestionnaire JARVIS Cloud, en plein écran, sur le jeu monté dans /game.
+#   JARVIS_ENGINE : retroarch:<cœur> | pcsx2 | dolphin      JARVIS_GAME : /game/<fichier>
+#   JARVIS_SESSION : identifiant de session (fichier de fin signalé au gestionnaire)
+set -u
+ENGINE="${JARVIS_ENGINE:-}"
+GAME="${JARVIS_GAME:-}"
+H="${HOME:-/config}"
+END_MARK="$H/.jarvis-ended-${JARVIS_SESSION:-x}"
+
+# Indique au gestionnaire que la partie est finie (il fermera la session et supprimera le jeu).
+finish() { touch "$END_MARK"; exit 0; }
+fail() { xmessage -center -buttons "Fermer" "JARVIS Cloud : $1" 2>/dev/null; finish; }
+
+[ -f "$GAME" ] || fail "jeu introuvable."
+mkdir -p "$H/saves" "$H/states"
+
+# BIOS fournis par le joueur (montés en lecture seule dans /bios) : liés là où chaque émulateur les cherche.
+link_bios() { mkdir -p "$1"; for f in /bios/*; do [ -f "$f" ] && ln -sf "$f" "$1/$(basename "$f")"; done; }
+
+case "$ENGINE" in
+  retroarch:*)
+    CORE="/opt/jarvis/cores/${ENGINE#retroarch:}_libretro.so"
+    [ -f "$CORE" ] || fail "cœur ${ENGINE#retroarch:} absent de l'image."
+    CFG="$H/.config/retroarch/retroarch.cfg"
+    mkdir -p "$(dirname "$CFG")"
+    [ -f "$CFG" ] || cp /opt/jarvis/retroarch.cfg "$CFG"
+    SYS="$H/.config/retroarch/system"
+    mkdir -p "$SYS"
+    cp -rn /opt/jarvis/system/. "$SYS/" 2>/dev/null
+    link_bios "$SYS"
+    retroarch -f --config "$CFG" -L "$CORE" "$GAME"
+    finish ;;
+
+  pcsx2)
+    P="$H/.config/PCSX2"
+    link_bios "$P/bios"
+    BIOS="$(ls "$P/bios" 2>/dev/null | head -n 1)"
+    [ -n "$BIOS" ] || fail "BIOS PlayStation 2 manquant. Importe le BIOS de ta console depuis JARVIS (Cloud → BIOS), puis relance le jeu."
+    INI="$P/inis/PCSX2.ini"
+    mkdir -p "$(dirname "$INI")"
+    if [ ! -f "$INI" ]; then
+      printf '[UI]\nSetupWizardIncomplete = false\nStartFullscreen = true\nConfirmShutdown = false\n\n[Filenames]\nBIOS = %s\n' "$BIOS" > "$INI"
+    else
+      grep -q '^BIOS = ' "$INI" || printf '\n[Filenames]\nBIOS = %s\n' "$BIOS" >> "$INI"
+    fi
+    /opt/pcsx2/AppRun -fullscreen -nogui -- "$GAME"
+    finish ;;
+
+  dolphin)
+    D="$H/.config/dolphin-emu"
+    mkdir -p "$D"
+    [ -f "$D/Dolphin.ini" ] || printf '[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n[Analytics]\nPermissionAsked = True\nEnabled = False\n' > "$D/Dolphin.ini"
+    dolphin-emu -b -e "$GAME"
+    finish ;;
+
+  *) fail "émulateur inconnu : $ENGINE" ;;
+esac
