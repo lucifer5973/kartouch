@@ -89,6 +89,28 @@ const player = `
         <!-- /Kartouch player -->`;
 manifest = manifest.replace(/(\s*<\/application>)/, player + '$1');
 fs.writeFileSync(MANIFEST, manifest);
+// V129 — retour de la connexion Google/Facebook : com.kartouch.arcade://auth rouvre Kartouch.
+manifest = manifest.replace(/\s*<!-- Kartouch auth -->[\s\S]*?<!-- \/Kartouch auth -->/, '');
+const authFilter = `
+            <!-- Kartouch auth -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.kartouch.arcade" android:host="auth" />
+            </intent-filter>
+            <!-- /Kartouch auth -->`;
+{
+  const m = manifest.match(/<activity\b[^>]*android:name="(?:\.|[\w.]*\.)MainActivity"[^>]*?(?:\/>|>[\s\S]*?<\/activity>)/);
+  if (!m) fail('AndroidManifest.xml : activité MainActivity introuvable (retour de connexion Google/Facebook).');
+  let act = m[0];
+  if (/\/>$/.test(act)) act = act.replace(/\s*\/>$/, '>' + authFilter + '\n        </activity>');
+  else if (/<\/intent-filter>/.test(act)) act = act.replace(/(<\/intent-filter>)(?![\s\S]*<\/intent-filter>)/, '$1' + authFilter);
+  else act = act.replace(/(\s*<\/activity>)$/, authFilter + '$1');
+  if (!/android:launchMode=/.test(act)) act = act.replace(/<activity/, '<activity android:launchMode="singleTask"');
+  manifest = manifest.replace(m[0], act);
+  fs.writeFileSync(MANIFEST, manifest);
+}
 console.log('✔ AndroidManifest.xml : <queries> ajouté');
 
 // 4. Dépendance Google Play Billing

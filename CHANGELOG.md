@@ -1,5 +1,14 @@
 # Changelog
 
+## V129 — Connexion avec Google ou Facebook
+- Fenêtre « Compte & amis » : boutons « Continuer avec Google » et « Continuer avec Facebook » (en plus de l’e-mail).
+- Au premier passage, le joueur choisit seulement son pseudo ; son nom et son e-mail ne sont jamais montrés.
+- PC : retour automatique dans Kartouch après la connexion. Android : la connexion s’ouvre dans le navigateur du téléphone puis revient dans Kartouch (lien com.kartouch.arcade://auth).
+- À activer une fois dans Supabase (Google et Facebook) : voir docs/CONNEXION-GOOGLE-FACEBOOK.md.
+
+## V128 — Interface entièrement traduite
+- En anglais (et dans les autres langues), l’en-tête n’affiche plus de français : slogan, boutons Amis et Compte (avec le nombre d’amis en ligne et de demandes), message du Desktop Bridge, liens Confidentialité et Licences des réglages.
+
 ## V127 — Code source publié
 - Adresse du code source public renseignée : https://github.com/lucifer5973/kartouch (écran « Licences et code source »).
 
