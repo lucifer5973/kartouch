@@ -238,7 +238,7 @@ async function testUiThroughBridge(token, _o, canInstall) {
     await page.waitForTimeout(1500);
     ok(errors.length === 0 && bad.length === 0, 'interface via le bridge : tous les fichiers chargés, aucune erreur', [...errors, ...bad].join(' | '));
     const msg = () => page.$eval('#msg', e => e.innerText.replace(/\s+/g, ' '));
-    ok(/Desktop Bridge connecté/.test(await msg()), 'bannière : bridge connecté');
+    ok(/Desktop Bridge (connecté|connected)/.test(await msg()), 'bannière : bridge connecté');
     await page.waitForTimeout(800);
     const setupText = await page.evaluate(() => document.getElementById('setupModal').classList.contains('open') ? document.getElementById('setupBody').innerText : '');
     ok(/PlayStation 2 — prêt/.test(setupText) && /PlayStation 1 — BIOS manquant/.test(setupText) && /DOSSIER BIOS/.test(setupText), 'assistant ouvert au premier lancement, avec le bon diagnostic', setupText.slice(0, 200));
@@ -1012,6 +1012,7 @@ async function testInstaller() {
   section('3h. Liste d’amis en ligne (V102, Supabase)');
   await require('./amis-sql')(ok, skip);
   await require('./amis-ui')(ok, skip);
+  await require('./connexion-sociale')(ok, skip);
   await require('./voice-ui')(ok, skip);
   section('3i. Commence sur ton PC, continue sur ton téléphone (V119)');
   await require('./reprise-ui')(ok, skip);

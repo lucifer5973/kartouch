@@ -24,6 +24,11 @@ module.exports = async function androidPatchTests(ok) {
     ok(appId === 'com.kartouch.arcade' && fs.existsSync(path.join(pkg, 'MainActivity.java')) && /^package com\.kartouch\.arcade;/m.test(fs.readFileSync(path.join(pkg, 'JarvisPlayerActivity.java'), 'utf8')),
       'Android : identifiant com.kartouch.arcade, plugins copiés dans le bon paquet');
     const man = fs.readFileSync(path.join(main, 'AndroidManifest.xml'), 'utf8');
+    { // V129 — retour de la connexion Google/Facebook
+      const act = (man.match(/<activity\b[^>]*\.MainActivity"[\s\S]*?<\/activity>/) || [''])[0];
+      ok((man.match(/<!-- Kartouch auth -->/g) || []).length === 1 && /android:scheme="com\.kartouch\.arcade"/.test(act) && /android:host="auth"/.test(act) && /BROWSABLE/.test(act) && /launchMode="singleTask"/.test(act),
+        'Android : lien de retour com.kartouch.arcade://auth sur l’activité principale, ajouté une seule fois (V129)', act.slice(0, 400));
+    }
     ok((gradle.match(/LibretroDroid/g) || []).length === 1 && (gradle.match(/billingclient/g) || []).length === 1 && (fs.readFileSync(path.join(A, 'build.gradle'), 'utf8').match(/jitpack\.io/g) || []).length === 1 && (man.match(/<queries>/g) || []).length === 1,
       'Android : dépendances et dépôt JitPack ajoutés une seule fois (script relançable)', JSON.stringify({ lib: (gradle.match(/LibretroDroid/g) || []).length, bill: (gradle.match(/billing/g) || []).length, q: (man.match(/<queries>/g) || []).length, gradle }));
     ok((man.match(/android\.permission\.RECORD_AUDIO/g) || []).length === 1, 'Android : permission micro pour les appels vocaux, ajoutée une seule fois (V105)');

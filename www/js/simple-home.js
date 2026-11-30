@@ -191,7 +191,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
       <div class="grid">${item('controller', 'controllerBtn')}${item('graphics', 'graphicsBtn')}${item('account_friends', 'friendsBtn')}${item('library', 'libraryBtn')}${item('setup', 'homeSetup')}</div>
       <div id="ssCloud">${window.KARTOUCH_CLOUD ? KARTOUCH_CLOUD.settingsRow() : ''}${window.KARTOUCH_ERRORS ? KARTOUCH_ERRORS.settingsRow() : ''}</div>
       <div id="ssConsole"></div>
-      <small><a href="confidentialite.html" target="_blank" rel="noopener" style="color:#8fe9ff">🔒 Politique de confidentialité</a> · <a href="#" id="ssLicences" style="color:#8fe9ff">📜 Licences et code source</a></small>
+      <small><a href="confidentialite.html" target="_blank" rel="noopener" style="color:#8fe9ff">${t('privacy')}</a> · <a href="#" id="ssLicences" style="color:#8fe9ff">${t('licences')}</a></small>
       <div class="grid" style="margin-top:10px;grid-template-columns:1fr"><button type="button" id="ssAdvanced">${esc(t(isSimple() ? 'advanced' : 'simple'))}</button></div>
       <small>${esc(t('advanced_note'))}</small></div>`;
     m.classList.add('open');
@@ -221,6 +221,8 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
   function labels(){
     const b = $('simpleSettingsBtn'); if (b) b.textContent = isSimple() ? t('settings') : t('simple');
     const bb = $('simpleBackPanel'); if (bb) bb.textContent = t('simple');
+    const tag = document.querySelector('.brand-tag'); if (tag) tag.textContent = t('tagline');
+    const acc = $('accountBtn'); if (acc && /^👤 (COMPTE|Compte|Account|Cuenta|Konto|Conta)$/.test(acc.textContent.trim())) acc.textContent = t('account');
     document.querySelectorAll('#simpleGameBar [data-k]').forEach(x => { x.textContent = t(x.dataset.k); });
   }
 

@@ -88,6 +88,65 @@
     saveSession(null); me = null; friends = []; requests = []; updateBadge(); render();
   }
 
+  // ---------- V129 : connexion avec Google ou Facebook ----------
+  // PC : la page part chez Google/Facebook puis revient sur Kartouch avec la session dans l'adresse (#access_token=…).
+  // Android : la connexion s'ouvre dans le navigateur du téléphone (Google refuse les fenêtres intégrées aux applis),
+  // puis revient dans Kartouch par le lien com.kartouch.arcade://auth (voir JarvisLauncherPlugin).
+  const OAUTH_RETURN = 'com.kartouch.arcade://auth';
+  const OAUTH_OPEN = 'kartouchOAuthOpen';
+  const isAndroidApp = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === 'android');
+  const launcher = () => window.Capacitor?.Plugins?.JarvisLauncher;
+  function oauthReturnUrl(){
+    if (isAndroidApp()) return OAUTH_RETURN;
+    if (!/^https?:$/.test(location.protocol)) return '';
+    return location.origin + location.pathname;
+  }
+  function oauthUrl(provider){
+    const c = cfg(), back = oauthReturnUrl();
+    if (!back) return '';
+    return c.url + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) + '&redirect_to=' + encodeURIComponent(back);
+  }
+  async function oauthStart(provider){
+    const url = oauthUrl(provider);
+    if (!url) { note = '❌ Ouvre Kartouch avec son raccourci (pas le fichier index.html) pour utiliser cette connexion.'; render(); return; }
+    try { localStorage.setItem(OAUTH_OPEN, '1'); } catch (e) {}
+    if (isAndroidApp()) {
+      try { await launcher().openAuth({ url }); note = '⏳ Termine la connexion dans le navigateur, Kartouch se rouvrira tout seul.'; }
+      catch (e) { note = '❌ Impossible d’ouvrir le navigateur : ' + esc(e.message || e); }
+      render(); return;
+    }
+    location.href = url;
+  }
+  function oauthParams(str){
+    const i = String(str || '').indexOf('#'); if (i < 0) return null;
+    const q = new URLSearchParams(String(str).slice(i + 1));
+    if (q.get('access_token') && q.get('refresh_token')) return { ok: q };
+    if (q.get('error') || q.get('error_description')) return { err: q.get('error_description') || q.get('error') };
+    return null;
+  }
+  async function oauthFinish(str){
+    const r = oauthParams(str); if (!r) return false;
+    let open = false; try { open = localStorage.getItem(OAUTH_OPEN) === '1'; localStorage.removeItem(OAUTH_OPEN); } catch (e) {}
+    if (r.err) { note = '❌ Connexion annulée ou refusée : ' + esc(String(r.err).replace(/\+/g, ' ')); }
+    else {
+      const q = r.ok;
+      saveSession({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'),
+        expires_at: Number(q.get('expires_at')) || 0, expires_in: Number(q.get('expires_in')) || 3600 });
+      note = '';
+      try { await loadProfile(null); if (me) { await heartbeat(); await refreshLists(); } }
+      catch (e) { note = '❌ ' + esc(e.message); }
+    }
+    if (open || r.err || needPseudo) { $f('friendsModal')?.classList.add('open'); }
+    updateBadge(); render();
+    return true;
+  }
+  function socialButtons(){
+    return `<div class="friends-social">
+      <button type="button" class="social-btn social-google" data-oauth="google" ${busy ? 'disabled' : ''}><span class="social-ico">G</span> Continuer avec Google</button>
+      <button type="button" class="social-btn social-facebook" data-oauth="facebook" ${busy ? 'disabled' : ''}><span class="social-ico">f</span> Continuer avec Facebook</button>
+      <div class="social-or"><span>ou avec ton e-mail</span></div></div>`;
+  }
+
   // ---------- présence ----------
   function nowPlaying(){
     try {
@@ -123,7 +182,8 @@
     const b = $f('friendsBtn'); if (!b) return;
     const online = friends.filter(x => x.online).length, pending = requests.filter(x => x.direction === 'received').length;
     const msgs = Object.values(unread).reduce((a, c) => a + c, 0);
-    b.textContent = '👥 AMIS' + (online ? ` · ${online} en ligne` : '') + (pending ? ` · ${pending} demande${pending > 1 ? 's' : ''}` : '') + (msgs ? ` · 💬 ${msgs}` : '');
+    const T = (k, v) => window.KT ? KT.t(k, v) : k;
+    b.textContent = T('friends') + (online ? ' · ' + T('fr_online', { n: online }) : '') + (pending ? ' · ' + (pending > 1 ? T('fr_reqn', { n: pending }) : T('fr_req1')) : '') + (msgs ? ` · 💬 ${msgs}` : '');
     b.classList.toggle('has-news', pending > 0 || msgs > 0);
   }
   function toast(html){
@@ -151,12 +211,14 @@
       const reg = mode === 'register';
       body.innerHTML = `<div class="feature-card friends-auth"><h3>${reg ? 'CRÉER MON COMPTE EN LIGNE' : 'ME CONNECTER'}</h3>
         <p class="friend-small">Tes amis voient seulement ton pseudo. Ton e-mail n’est jamais montré.</p>
+        ${socialButtons()}
         <form id="friendsForm">${reg ? '<label>Pseudo<input id="fPseudo" maxlength="20" autocomplete="nickname" required></label>' : ''}
         <label>E-mail<input id="fEmail" type="email" autocomplete="email" required></label>
         <label>Mot de passe<input id="fPass" type="password" minlength="8" autocomplete="${reg ? 'new-password' : 'current-password'}" required></label>
         <button type="submit" ${busy ? 'disabled' : ''}>${reg ? '✨ CRÉER MON COMPTE' : '➜ SE CONNECTER'}</button></form>
         ${msg}<p class="friend-small"><a href="#" id="fSwitch">${reg ? 'J’ai déjà un compte : me connecter' : 'Pas encore de compte ? En créer un'}</a></p></div>`;
       $f('fSwitch').onclick = e => { e.preventDefault(); mode = reg ? 'login' : 'register'; note = ''; render(); };
+      body.querySelectorAll('[data-oauth]').forEach(b => b.onclick = () => oauthStart(b.dataset.oauth));
       $f('friendsForm').onsubmit = async e => {
         e.preventDefault(); if (busy) return;
         const v = { pseudo: $f('fPseudo')?.value.trim() || '', email: $f('fEmail')?.value.trim() || '', pass: $f('fPass')?.value || '' };
@@ -177,7 +239,7 @@
       return;
     }
     if (needPseudo) {
-      body.innerHTML = `<div class="feature-card"><h3>CHOISIS TON PSEUDO</h3><p class="friend-small">C’est ce que tes amis verront.</p>
+      body.innerHTML = `<div class="feature-card"><h3>CHOISIS TON PSEUDO</h3><p class="friend-small">Dernière étape ! C’est ce que tes amis verront (3 à 20 lettres ou chiffres). Ton nom et ton e-mail ne sont jamais montrés.</p>
         <form id="fPseudoForm"><input id="fPseudo2" maxlength="20" required><button type="submit">OK</button></form>${msg}</div>`;
       $f('fPseudoForm').onsubmit = async e => { e.preventDefault(); try { await loadProfile($f('fPseudo2').value.trim()); note = ''; await heartbeat(); await refreshLists(); } catch (err) { note = '❌ ' + esc(err.message); } render(); };
       return;
@@ -319,7 +381,7 @@
   function addUi(){
     if ($f('friendsBtn')) return;
     const acc = $f('accountBtn'); if (!acc) return;
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'friendsBtn'; b.className = 'account-btn'; b.textContent = '👥 AMIS';
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'friendsBtn'; b.className = 'account-btn'; b.textContent = window.KT ? KT.t('friends') : '👥 Amis'; window.addEventListener('kartouch-lang', updateBadge);
     acc.before(b);
     // V120 — un seul compte Kartouch : « COMPTE » ouvre le compte en ligne (le même que pour les amis et la reprise
     // sur tous les appareils), plus l'ancien profil local qui ne servait qu'à cet appareil.
@@ -333,12 +395,23 @@
   }
   async function start(){
     addUi(); render();
+    // V129 — retour de Google/Facebook (PC) : la session est dans l'adresse, on la range et on nettoie l'adresse.
+    if (enabled() && oauthParams(location.hash)) {
+      const h = location.hash;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      await oauthFinish(h); return;
+    }
+    // Android : retour par le lien com.kartouch.arcade://auth
+    if (enabled() && isAndroidApp() && launcher()) {
+      try { launcher().addListener('authUrl', d => { if (d?.url) oauthFinish(d.url); }); } catch (e) {}
+      try { const r = await launcher().getLaunchAuthUrl(); if (r?.url && await oauthFinish(r.url)) return; } catch (e) {}
+    }
     if (enabled() && session) { try { await loadProfile(null); await heartbeat(); await refreshLists(); } catch (e) { if (/reconnecte-toi/.test(e.message)) { saveSession(null); me = null; } } render(); }
   }
   setInterval(heartbeat, 60000);
   setInterval(() => { if (chatWith && $f('friendsModal')?.classList.contains('open') && !document.activeElement?.closest?.('#cGameForm')) loadChat(); }, 6000);
   setInterval(() => { if ($f('friendsModal')?.classList.contains('open')) refreshLists(); }, 20000);
   setInterval(() => { if (!$f('friendsModal')?.classList.contains('open')) refreshLists(); pollReactions(); }, 45000);
-  window.JARVIS_FRIENDS = { start, render, heartbeat, refreshLists, pollReactions, openChat, loadChat, rpc, signedIn: () => enabled() && !!session, onRender: fn => renderHooks.push(fn), blockUser: async id => { await rpc('block_user', { p_other: id }); await refreshLists(); }, toast, setNote: t => { note = t; }, enabled, isIn: () => !!(session && me), state: () => ({ session: !!session, me, friends, requests, unread, chatWith, conv }) };
+  window.JARVIS_FRIENDS = { oauthUrl, oauthFinish, start, render, heartbeat, refreshLists, pollReactions, openChat, loadChat, rpc, signedIn: () => enabled() && !!session, onRender: fn => renderHooks.push(fn), blockUser: async id => { await rpc('block_user', { p_other: id }); await refreshLists(); }, toast, setNote: t => { note = t; }, enabled, isIn: () => !!(session && me), state: () => ({ session: !!session, me, friends, requests, unread, chatWith, conv }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

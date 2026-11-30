@@ -45,7 +45,7 @@ module.exports = async (ok, skip) => {
     const badge = await A.textContent('#friendsBtn');
     await A.click('[data-accept]');
     await A.waitForFunction(() => /maintenant amis/.test(document.getElementById('friendsBody').textContent), null, { timeout: 10000 });
-    ok(/1 demande/.test(badge), 'amis (interface) : la demande apparaît chez l’autre (bouton AMIS)', badge);
+    ok(/1 (demande|request)/.test(badge), 'amis (interface) : la demande apparaît chez l’autre (bouton AMIS)', badge);
 
     // Kevin joue à un jeu → Aaron le voit en ligne avec le nom du jeu.
     await K.evaluate(async () => {

@@ -476,6 +476,56 @@ public class JarvisLauncherPlugin extends Plugin {
         call.reject("Aucun émulateur Android trouvé pour " + engine, "NO_ENGINE");
     }
 
+    // ---------- V129 : connexion Google / Facebook ----------
+    // Google refuse les connexions dans une fenêtre intégrée à une appli : on ouvre le navigateur du téléphone,
+    // puis Supabase renvoie vers com.kartouch.arcade://auth#access_token=… (filtre ajouté au manifeste par patch-android.js).
+    private static final String AUTH_SCHEME = "com.kartouch.arcade";
+    private static final String AUTH_HOST = "auth";
+
+    private static boolean isAuthUri(Uri u) {
+        return u != null && AUTH_SCHEME.equals(u.getScheme()) && AUTH_HOST.equals(u.getHost());
+    }
+
+    /** Ouvre l'adresse de connexion (uniquement le serveur Supabase de Kartouch, en https) dans le navigateur. */
+    @PluginMethod
+    public void openAuth(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri u = Uri.parse(url);
+        if (!"https".equals(u.getScheme()) || u.getHost() == null || !u.getHost().endsWith(".supabase.co") || !u.getPath().startsWith("/auth/v1/authorize")) {
+            call.reject("Adresse de connexion refusée", "BAD_URL");
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW, u);
+        i.addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            getActivity().startActivity(i);
+            call.resolve(new JSObject().put("ok", true));
+        } catch (ActivityNotFoundException e) {
+            call.reject("Aucun navigateur sur ce téléphone", "NO_BROWSER");
+        }
+    }
+
+    /** Si Kartouch a été (re)lancé par le lien de retour de connexion, le rend une seule fois. */
+    @PluginMethod
+    public void getLaunchAuthUrl(PluginCall call) {
+        JSObject r = new JSObject();
+        Intent i = getActivity().getIntent();
+        Uri u = i != null ? i.getData() : null;
+        if (isAuthUri(u)) {
+            r.put("url", u.toString());
+            i.setData(null);
+        }
+        call.resolve(r);
+    }
+
+    /** Kartouch déjà ouvert : le retour de connexion arrive ici. */
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        Uri u = intent != null ? intent.getData() : null;
+        if (isAuthUri(u)) notifyListeners("authUrl", new JSObject().put("url", u.toString()), true);
+    }
+
     /** Ouvre le Play Store sur la recherche de l'émulateur (aucun lien vers des sites tiers). */
     @PluginMethod
     public void openStore(PluginCall call) {

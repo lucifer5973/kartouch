@@ -206,12 +206,13 @@ window.addEventListener('load',async()=>{
     if(!currentFile) setMessage('📱 Consoles intégrées à Kartouch : <b>'+escapeHtml(emb.join(', ')||'aucune')+'</b>'+(ready.length?' — émulateurs externes : <b>'+escapeHtml(ready.join(', '))+'</b>':''),emb.length?'ok':'warn');
   }else if(st.connected){
     logDiag('SYSTEM','Kartouch V'+APP_CONFIG.version+' — Desktop Bridge connecté. Émulateurs PC : '+(ready.join(', ')||'aucun'),'ok');
-    if(!currentFile) setMessage('✅ Kartouch V'+APP_CONFIG.version+' — Desktop Bridge connecté. Émulateurs PC détectés : <b>'+escapeHtml(ready.join(', ')||'aucun')+'</b>'+(ready.length?'':' — ouvre ⚙ POWER ENGINES.'),ready.length?'ok':'warn');
+    const _T=(k,v)=>window.KT?KT.t(k,v):k;
+    if(!currentFile) setMessage(_T('bridge_ok',{v:APP_CONFIG.version,list:escapeHtml(ready.join(', ')||_T('bridge_none'))})+(ready.length?'':' — ⚙ POWER ENGINES.'),ready.length?'ok':'warn');
   }else if(IS_ANDROID){
     logDiag('SYSTEM','Plugin Android indisponible : '+st.error,'warn');
   }else{
     logDiag('SYSTEM','Kartouch V'+APP_CONFIG.version+' ouvert sans Desktop Bridge : '+st.error,'warn');
-    if(!currentFile) setMessage('⚠ Kartouch V'+APP_CONFIG.version+' ouvert sans Desktop Bridge : les gros jeux (PSP, PS2, GameCube/Wii, Xbox…) ne pourront pas être lancés. Lance <b>start-jarvis-pc.bat</b>.','warn');
+    if(!currentFile) setMessage(window.KT?KT.t('bridge_missing',{v:APP_CONFIG.version}):'⚠ Desktop Bridge','warn');
   }
 });$("clearDiagLog").onclick=()=>$("diagLog").innerHTML="";
 const previousStartForV21=startRom;startRom=async function(file,allFiles){const result=await previousStartForV21(file,allFiles);if(!result)return null;const g=await addToLibrary(result);if(g){currentGameId=g.id;g.lastPlayed=Date.now();await dbPut(g);libraryGames=await dbAll();renderLibrary();renderStats();updateGameCenter()}return result};

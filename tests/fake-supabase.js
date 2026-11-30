@@ -18,7 +18,7 @@ function startFakeSupabase({ pgArgs, db, anonKey = 'anon-test-key', confirmEmail
     return { access_token: t, refresh_token: r, expires_in: 3600, token_type: 'bearer', user: { id: u.id, email: u.email, user_metadata: { pseudo: u.pseudo } } };
   };
   const server = http.createServer((req, res) => {
-    const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
+    const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
     if (req.method === 'OPTIONS') return send(204);
     let body = ''; req.on('data', c => body += c); req.on('end', () => {
       let b = {}; try { b = body ? JSON.parse(body) : {}; } catch (e) {}
