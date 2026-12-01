@@ -1,0 +1,164 @@
+/* =====================================================================
+   V130 — Identité « Écran de poche »
+   L'interface est un écran LCD vert olive dans un boîtier gris foncé, comme une console portable
+   des années 90. Titres et boutons en Pixelify Sans, texte en Atkinson Hyperlegible (très lisible).
+   Polices libres (SIL OFL 1.1), intégrées à l'appli : rien n'est chargé depuis Internet.
+   Chargé en dernier : passe au-dessus des anciens styles néon (préfixe « html » + !important).
+   Le mode avancé garde son ancien habillage, seuls l'en-tête et les fenêtres communes changent.
+   ===================================================================== */
+@font-face{font-family:"Pixelify Sans";src:url("../fonts/PixelifySans.woff") format("woff");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("../fonts/AtkinsonHyperlegible-Regular.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("../fonts/AtkinsonHyperlegible-Bold.woff") format("woff");font-weight:700;font-display:swap}
+
+:root{
+  --lcd:#c6cf9c;        /* fond de l'écran */
+  --lcd-2:#b3bd85;      /* zone mise en avant */
+  --lcd-3:#8e9a63;      /* jaquettes, cadres */
+  --lcd-4:#4f5a33;      /* traits */
+  --ink:#1f2616;        /* « pixels allumés » : texte, boutons */
+  --ink-2:#3a4425;      /* texte secondaire (contraste 6:1 sur --lcd) */
+  --case:#2b2e29;       /* boîtier */
+  --px:"Pixelify Sans","Atkinson Hyperlegible",system-ui,sans-serif;
+  --tx:"Atkinson Hyperlegible",system-ui,"Segoe UI",sans-serif;
+}
+
+/* ---------- boîtier + en-tête (toutes les interfaces) ---------- */
+html body{background:var(--case)!important}
+html body:before{display:none!important}
+html header{background:var(--lcd)!important;color:var(--ink)!important;border-bottom:4px solid var(--lcd-4)!important;border-image:none!important;box-shadow:none!important;font-family:var(--tx)}
+html .brand-mark{filter:none!important}
+html .brand-mark circle,html .brand-mark path{stroke:var(--ink)!important}
+html .brand-mark circle:last-of-type{fill:var(--ink)!important;stroke:none!important}
+html .brand-name{font-family:var(--px)!important;font-weight:700!important;letter-spacing:.08em!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--ink)!important}
+html .brand-tag{color:var(--ink-2)!important;font-family:var(--tx);font-size:13px!important}
+html header .account-area button,html header .account-btn,html #simpleSettingsBtn,html #friendsBtn{font-family:var(--px)!important;font-weight:500!important;font-size:15px!important;letter-spacing:.02em!important;text-transform:none!important;background:var(--ink)!important;color:var(--lcd)!important;border:0!important;border-radius:4px!important;box-shadow:none!important;padding:9px 14px!important;min-height:40px!important}
+html header .account-area button:hover,html header .account-area button:focus-visible{background:#000!important;outline:3px solid var(--lcd-4)!important;outline-offset:2px}
+html #friendsBtn.has-news{outline:3px dashed var(--ink)!important;outline-offset:2px}
+html #status{color:var(--ink)!important}
+
+/* ---------- nouvelle interface : l'écran ---------- */
+html body.simple-ui main{background:var(--case)!important}
+html body.simple-ui #coverWall{display:none!important}
+html body.simple-ui #game.home-mode{background:var(--case)!important;border:0!important;box-shadow:none!important}
+html #simpleHome{background:var(--lcd)!important;color:var(--ink)!important;font-family:var(--tx)!important;border-radius:12px;box-shadow:inset 0 0 0 6px var(--lcd-3)}
+html #simpleHome h2{font-family:var(--px)!important;font-weight:700;color:var(--ink)!important;text-transform:uppercase;letter-spacing:.04em;font-size:24px}
+html .sh-add{background:transparent!important;border:3px dashed var(--ink)!important;color:var(--ink)!important;font-family:var(--px)!important;font-weight:700!important;border-radius:6px!important}
+html .sh-add:hover,html .sh-add:focus{background:var(--lcd-2)!important}
+html .sh-continue{background:var(--lcd-2)!important;border:4px solid var(--ink)!important;border-radius:6px!important}
+html .sh-continue h3{font-family:var(--px)!important;font-weight:700;font-size:30px!important;color:var(--ink)!important;line-height:1.05}
+html .sh-continue p{color:var(--ink-2)!important;opacity:1!important}
+html .sh-far{background:var(--ink)!important;color:var(--lcd)!important;border:0!important;border-radius:3px!important;font-family:var(--px)!important;font-weight:500!important}
+html .sh-continue textarea{background:var(--lcd)!important;color:var(--ink)!important;border:2px solid var(--lcd-4)!important;border-radius:4px!important;font-family:var(--tx)!important}
+html .sh-continue textarea::placeholder{color:var(--ink-2)}
+html .sh-play{background:var(--ink)!important;color:var(--lcd)!important;border-radius:6px!important;font-family:var(--px)!important;font-weight:700!important;font-size:20px!important;letter-spacing:.04em;text-transform:uppercase}
+html .sh-play:hover,html .sh-play:focus-visible{background:#000!important;outline:3px solid var(--lcd-4);outline-offset:2px}
+html .sh-chips button{background:transparent!important;color:var(--ink)!important;border:3px solid var(--ink)!important;border-radius:4px!important;font-family:var(--px)!important;font-weight:500!important;font-size:15px!important}
+html .sh-chips button.on{background:var(--ink)!important;color:var(--lcd)!important}
+html .sh-card{background:var(--lcd)!important;border:3px solid var(--ink)!important;border-radius:6px!important;box-shadow:none!important;color:var(--ink)!important}
+html .sh-card:hover,html .sh-card:focus{transform:translateY(-3px);border-color:#000!important;outline:none;box-shadow:4px 4px 0 var(--ink)!important}
+html .sh-card b{color:var(--ink)!important;font-family:var(--tx);font-weight:700}
+html .sh-card small{color:var(--ink-2)!important;opacity:1!important}
+/* jaquettes : passées en vert LCD (on garde les formes, on enlève les couleurs criardes) */
+html .sh-cover{background-color:var(--lcd-3)!important;background-blend-mode:luminosity;color:var(--ink)!important;font-family:var(--px)!important;font-weight:700!important;border-radius:4px}
+html .sh-cover:not([style*="background-image"]){background:var(--lcd-3)!important}
+html .sh-continue small,html .sh-continue div{color:var(--ink-2)!important;opacity:1!important}
+html .sh-continue h3{color:var(--ink)!important}
+html .sh-continue .sh-far{color:var(--lcd)!important}
+html .sh-continue .sh-cover{color:var(--ink)!important}
+html header:after{display:none!important}
+html .sh-card .sh-cover{border-bottom:3px solid var(--ink);border-radius:0}
+html .sh-empty{background:var(--lcd-2)!important;border:3px solid var(--ink)!important;border-radius:6px!important;color:var(--ink)}
+html #simpleBackPanel{background:var(--lcd)!important;color:var(--ink)!important;font-family:var(--px)!important;border-radius:4px!important}
+html body:not(.simple-ui) #simpleSettingsBtn{background:var(--ink)!important;color:var(--lcd)!important;box-shadow:none!important}
+
+/* barre pendant le jeu */
+html #simpleGameBar button{background:var(--ink)!important;color:var(--lcd)!important;border:2px solid var(--lcd-3)!important;border-radius:4px!important;font-family:var(--px)!important;opacity:.92}
+
+/* ---------- fenêtres : réglages, menu pause, compte & amis, bulles ---------- */
+html #simpleSettings,html #padMenu{background:rgba(20,22,18,.78)!important}
+html #simpleSettings .box,html #padMenu .box{background:var(--lcd)!important;color:var(--ink)!important;border:4px solid var(--ink)!important;border-radius:8px!important;box-shadow:8px 8px 0 rgba(0,0,0,.45);font-family:var(--tx)!important}
+html #simpleSettings .box h3,html #padMenu h3{font-family:var(--px)!important;font-weight:700;font-size:24px!important;color:var(--ink)!important}
+html #simpleSettings .grid button,html #simpleSettings select,html #padMenu .box button{background:var(--lcd-2)!important;color:var(--ink)!important;border:3px solid var(--ink)!important;border-radius:4px!important;font-family:var(--px)!important;font-weight:500!important;font-size:16px!important}
+html #simpleSettings .grid button:hover,html #simpleSettings .grid button:focus-visible,html #padMenu .box button:hover,html #padMenu .box button:focus-visible{background:var(--ink)!important;color:var(--lcd)!important}
+html #simpleSettings small{color:var(--ink-2)!important;opacity:1!important}
+html #simpleSettings label{background:transparent!important;color:var(--ink)!important;border:0!important;box-shadow:none!important;font-family:var(--px)!important;font-weight:500!important;font-size:16px!important;opacity:1!important}
+html #simpleSettings label:has(input[type="checkbox"]){background:var(--lcd-2)!important;border:3px solid var(--ink)!important;border-radius:4px!important}
+html #simpleSettings input[type="checkbox"]{accent-color:var(--ink);width:20px;height:20px}
+html #ssClose{background:var(--ink)!important;color:var(--lcd)!important;border-radius:4px!important;padding:9px 14px!important;font-family:var(--px)!important;font-weight:500!important}
+html #simpleSettings a,html #simpleHome a{color:var(--ink)!important;text-decoration:underline}
+html .feature-modal{background:rgba(20,22,18,.82)!important;backdrop-filter:none!important}
+html .feature-box{background:var(--lcd)!important;color:var(--ink)!important;border:4px solid var(--ink)!important;border-radius:8px!important;box-shadow:8px 8px 0 rgba(0,0,0,.45)!important;font-family:var(--tx)!important}
+html .feature-head{color:var(--ink)!important;font-family:var(--px)!important;font-weight:700;letter-spacing:.04em!important}
+html .feature-head button{background:var(--ink)!important;color:var(--lcd)!important;border:0!important;border-radius:4px!important;font-family:var(--px)!important;font-size:14px!important}
+html .feature-card{background:var(--lcd-2)!important;border:3px solid var(--ink)!important;border-radius:6px;color:var(--ink)!important}
+html .feature-card h3{font-family:var(--px)!important;color:var(--ink)!important}
+html .feature-box button:not(.social-btn){background:var(--ink)!important;color:var(--lcd)!important;border:0!important;border-radius:4px!important;font-family:var(--px)!important}
+html .feature-box button.danger{background:transparent!important;color:#6b1d12!important;border:2px solid #6b1d12!important}
+html .feature-box input,html .feature-box textarea,html .friends-auth input,html #fCode,html #fPseudo2{background:#e3e8c8!important;color:var(--ink)!important;border:2px solid var(--lcd-4)!important;border-radius:4px!important;font-family:var(--tx)!important}
+html .friends-auth label,html .friend-small,html .social-or{color:var(--ink-2)!important}
+html .social-or::before,html .social-or::after{background:var(--lcd-4)!important}
+html .friend-code{color:var(--ink)!important;font-family:var(--px)!important}
+html .friend-row{border-top-color:rgba(31,38,22,.25)!important}
+html .friend-dot{background:var(--lcd-3)!important}
+html .friend-dot.on{background:var(--ink)!important;box-shadow:none!important}
+html .feature-box a{color:var(--ink)!important}
+html #simpleMsgDock{background:var(--ink)!important;color:var(--lcd)!important;border:3px solid var(--lcd-3)!important;border-radius:6px!important;font-family:var(--tx)!important}
+html #simpleMsgDock b{color:#e3e8c8}
+html #simpleMsgDock[data-kind="err"]{border-color:#d9826f!important}
+html #simpleMsgDock button:not(.smd-x){background:var(--lcd)!important;color:var(--ink)!important;border:0!important;border-radius:4px!important;font-family:var(--px)!important}
+html #simpleMsgDock .smd-x{background:rgba(198,207,156,.18)!important;color:var(--lcd)!important}
+
+@media (max-width:640px){
+  html .brand-name{font-size:18px!important}
+  html header .account-area button{padding:7px 9px!important;font-size:13px!important;min-height:36px!important}
+  html .sh-continue h3{font-size:24px!important}
+}
+
+/* =====================================================================
+   V131 — Mode avancé au même style. On redéfinit les variables de couleur de l'ancien thème
+   (html:root l'emporte sur :root), puis on reprend panneaux, boutons et textes codés en dur.
+   L'écran de jeu lui-même reste sombre (meilleur contraste pour les jeux).
+   ===================================================================== */
+html:root{--bg:var(--case);--panel:var(--lcd);--line:var(--ink);--cyan:var(--ink);--blue:var(--ink-2);--violet:var(--ink);--text:var(--ink);--muted:var(--ink-2);--red:#7a2414;
+  --rv-grad:linear-gradient(90deg,var(--ink),var(--ink));--rv-display:var(--px)}
+html body{color:var(--ink);font-family:var(--tx)!important}
+html body:not(.simple-ui) main>.panel,html body:not(.simple-ui) .panel,html .jarvis-home{background:var(--lcd)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:3px solid var(--ink)!important;border-radius:10px!important;box-shadow:inset 0 0 0 4px var(--lcd-3)!important;color:var(--ink)!important}
+html body:not(.simple-ui) .panel *:not(input):not(select):not(option):not(button):not(svg):not(path):not(circle){color:inherit;text-shadow:none!important}
+html body:not(.simple-ui) .panel h1,html body:not(.simple-ui) .panel h2,html body:not(.simple-ui) .panel h3,html .jarvis-home h1,html .jarvis-home h2,html .jarvis-home h3,html .home-title,html .home-section-head{font-family:var(--px)!important;color:var(--ink)!important;letter-spacing:.04em!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+html .home-kicker,html .home-sub,html .hud-label,html .engine-note,html .telemetry,html .telemetry *{color:var(--ink-2)!important}
+html .panel button,html .main-actions button,html .feature-actions button,html .controls>label,html .jarvis-home button,html .feature-toolbar button{background:var(--lcd-2)!important;color:var(--ink)!important;border:3px solid var(--ink)!important;border-radius:4px!important;box-shadow:none!important;font-family:var(--px)!important;font-weight:500!important;letter-spacing:.03em!important;text-shadow:none!important}
+html .panel button:hover,html .main-actions button:hover,html .jarvis-home button:hover,html .controls>label:hover,html .panel button:focus-visible,html .jarvis-home button:focus-visible{background:var(--ink)!important;color:var(--lcd)!important}
+html .panel button:disabled,html .jarvis-home button:disabled{opacity:.45!important}
+html .controls>label input[type=file]{color:var(--ink)}
+html .home-engine-card,html .card,html .stat-grid>*,html .premium-card,html .setting-row,html .graphics-control,html .controller-status{background:var(--lcd-2)!important;border:3px solid var(--ink)!important;border-radius:6px!important;color:var(--ink)!important;box-shadow:none!important}
+html .engine-badge,html .premium-badge,html .speed-badge,html .ok{color:var(--ink)!important;background:transparent!important;border-color:var(--ink)!important}
+html .warn{color:#6b3a00!important}
+html .premium-price{color:var(--ink)!important}
+html #status,html .status,html #accountBadge{color:var(--ink)!important;text-shadow:none!important;font-family:var(--px)!important}
+html #game{background:#141612!important;border:3px solid var(--ink)!important;box-shadow:inset 0 0 0 4px var(--lcd-3)!important}
+html .label-tl,html .label-tr,html .label-bl,html .label-br,html .hud-orbit{display:none!important}
+html .feature-box select,html .panel select,html .feature-box input[type=range]{accent-color:var(--ink);background:#e3e8c8!important;color:var(--ink)!important;border:2px solid var(--lcd-4)!important}
+html ::-webkit-scrollbar-thumb{background:var(--lcd-4)!important}
+/* textes et cartes codés en dur dans l'ancien thème (cyan, violet, fonds sombres) */
+html body:not(.simple-ui) :is(.panel,.jarvis-home) :is(span,b,strong,p,div,a,em,li,h4,label,td,th):not(button):not(button *){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
+html body:not(.simple-ui) :is(.panel,.jarvis-home) :is(small,.home-kicker,.home-sub,.hud-label){color:var(--ink-2)!important}
+html body:not(.simple-ui) :is(.home-stats>*,.stat,.home-empty,.home-game,.home-continue,.home-engine-card){background:var(--lcd-2)!important;border:3px solid var(--ink)!important;border-radius:6px!important;box-shadow:none!important}
+html body:not(.simple-ui) :is(.home-stats,.stat) b,html body:not(.simple-ui) .home-stats strong{font-family:var(--px)!important;color:var(--ink)!important}
+html #premiumBtn{border-style:dashed!important}
+html #stopGame:disabled{background:transparent!important;color:var(--ink-2)!important;border-color:var(--lcd-4)!important}
+html #stopGame:not(:disabled){background:#7a2414!important;color:#f0e6c8!important;border-color:#7a2414!important}
+html body:not(.simple-ui) .panel a{text-decoration:underline}
+html body:not(.simple-ui) .card,html body:not(.simple-ui) .card *:not(button){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
+html body:not(.simple-ui) .card small,html body:not(.simple-ui) .card small *{color:var(--ink-2)!important}
+html body:not(.simple-ui) .card b{font-family:var(--px)!important;letter-spacing:.04em}
+html body:not(.simple-ui) :is(.panel,.card) [style*="color:#42e8ff"],html body:not(.simple-ui) :is(.panel,.card) [style*="color: #42e8ff"]{color:var(--ink)!important;font-family:var(--px)!important}
+html #premiumBtn{color:var(--ink)!important;background:var(--lcd)!important}
+html #premiumBtn{border-color:var(--ink)!important}
+html .premium-modal,html .graphics-modal{background:rgba(20,22,18,.82)!important;backdrop-filter:none!important}
+html .premium-box{background:var(--lcd)!important;color:var(--ink)!important;border:4px solid var(--ink)!important;border-radius:8px!important;box-shadow:8px 8px 0 rgba(0,0,0,.45)!important}
+html .premium-box *:not(button){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
+html .premium-box button{background:var(--ink)!important;color:var(--lcd)!important;border:0!important;border-radius:4px!important;font-family:var(--px)!important}
+html .feature-box *:not(button):not(input):not(select):not(textarea):not(button *){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important}
+html .feature-box small,html .feature-box .friend-small{color:var(--ink-2)!important}
+html #simpleGameBar{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
+html #game:after{display:none!important}

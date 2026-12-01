@@ -62,7 +62,23 @@ let emulatorStarted = false;
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC || AC.__jarvis) return;
   const game=window.__jarvisGameAudio=new Set();
-  class JarvisAudioContext extends AC{ constructor(...a){ super(...a); if(window.__jarvisAudioTag) game.add(this); } }
+  class JarvisAudioContext extends AC{
+    constructor(...a){ super(...a); if(window.__jarvisAudioTag){ game.add(this); this.__ktGame=true; } }
+    // V133 — « le son sort de la console » : le jeu se branche sur une entrée à nous, que console-frame.js
+    // relie au vrai haut-parleur à travers un filtre (petit haut-parleur de portable, télé…) ou en direct.
+    get destination(){
+      const real=super.destination;
+      if(!this.__ktGame) return real;
+      if(!this.__ktIn){
+        const g=this.createGain();
+        try{ Object.defineProperty(g,'maxChannelCount',{value:real.maxChannelCount}); }catch(e){}
+        this.__ktIn=g; this.__ktReal=real;
+        try{ window.KARTOUCH_SOUND?.rewire(this); }catch(e){ try{ g.connect(real); }catch(_){} }
+        if(!this.__ktWired){ try{ g.connect(real); this.__ktWired='direct'; }catch(e){} }
+      }
+      return this.__ktIn;
+    }
+  }
   JarvisAudioContext.__jarvis=true;
   window.AudioContext=JarvisAudioContext;
   if(window.webkitAudioContext) window.webkitAudioContext=JarvisAudioContext;
@@ -94,6 +110,7 @@ function setMessage(text, cls=""){
 }
 
 function clearScreen(){
+  try{window.KARTOUCH_FRAME?.stop();}catch(e){}
   screen.innerHTML = "";
   overlay.classList.remove("hidden");
 }

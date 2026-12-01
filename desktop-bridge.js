@@ -478,7 +478,7 @@ function serveApp(res) {
 // Fichiers de l'interface (www/js, www/emulatorjs) : lecture seule, confinés au dossier www.
 const WWW = path.join(APP_ROOT, 'www');
 const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.wasm': 'application/wasm', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+  '.wasm': 'application/wasm', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 function serveStatic(route, res) {
   let rel;
   try { rel = decodeURIComponent(route); } catch (e) { return send(res, 400, { error: 'Chemin invalide.' }); }
@@ -499,7 +499,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && route === '/health') return send(res, 200, { ok: true, version: VERSION, api: 5 });
   if (req.method === 'GET' && (route === '/app' || route === '/')) return serveApp(res);
-  if (req.method === 'GET' && (route.startsWith('/js/') || route.startsWith('/emulatorjs/'))) return serveStatic(route, res);
+  // V130 : styles et polices de l'interface ; liens Licence et Confidentialité de l'écran Réglages (renvoyaient 401).
+  if (req.method === 'GET' && (route.startsWith('/js/') || route.startsWith('/emulatorjs/') || route.startsWith('/css/') || route.startsWith('/fonts/') || route === '/LICENSE.txt' || route === '/confidentialite.html')) return serveStatic(route, res);
   if (!tokenOk(req)) return send(res, 401, { error: 'Jeton Kartouch manquant ou invalide. Ouvre Kartouch via start-jarvis-pc.bat.' });
 
   try {

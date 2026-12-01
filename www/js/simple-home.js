@@ -168,6 +168,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
     const bar = document.createElement('div'); bar.id = 'simpleGameBar';
     const mk = (key, target) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = key; b.onclick = () => $(target)?.click(); bar.appendChild(b); };
     mk('fullscreen', 'fs'); mk('cheats', 'cheatBtn'); mk('graphics', 'graphicsBtn'); mk('quit', 'stopGame');
+    const fb = document.createElement('button'); fb.type = 'button'; fb.dataset.k = 'frame'; fb.onclick = () => window.KARTOUCH_FRAME?.toggle(); bar.insertBefore(fb, bar.firstChild);
     game.appendChild(bar);
   }
 

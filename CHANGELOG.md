@@ -1,5 +1,30 @@
 # Changelog
 
+## V134 — Les trous du haut-parleur
+- Chaque console dessinée montre maintenant les petits trous d’où sort le son : sous les boutons de la portable horizontale, en bas de la portable verticale et de la double écran, sur le panneau de la télé.
+
+## V133 — La LED d’allumage et le son de la console
+- Le son du jeu sort du « haut-parleur » de la console : petit son fin et mono pour les portables, un peu plus ample pour le double écran, son de télé plus rond avec une légère résonance de pièce. Sans cadre, le son repart en direct.
+- Chaque console dessinée a sa LED : éteinte quand la console apparaît, elle s’allume en rouge (avec un petit halo) en même temps que l’écran.
+- Elle clignote doucement quand le jeu est en pause (menu pause de la manette).
+- Ajoutée aussi sur la console double écran et sur la télé (voyant d’alimentation).
+
+## V132 — La console autour du jeu
+- Au lancement d’un jeu, une console dessinée s’allume 2 secondes (« KARTOUCH » + nom du système), puis le jeu reste affiché dans son écran.
+- Quatre consoles originales, choisies selon le fichier : portable verticale (Game Boy, Game Boy Color), portable horizontale (Game Boy Advance, Game Gear, Neo Geo Pocket, WonderSwan, Lynx), double écran (DS), télé rétro (toutes les consoles de salon). Aucune forme exacte ni logo de console réelle.
+- Bouton « 🖼 Cadre » dans la barre de jeu pour enlever ou remettre la console (réglage gardé). Pas de cadre quand il rendrait le jeu trop petit (ex. télé sur téléphone en portrait).
+- Lecteur intégré seulement : les émulateurs PC séparés (PS2, GameCube…) et l’appli Android ne sont pas concernés pour l’instant.
+
+## V131 — Mode avancé au style « Écran de poche »
+- Le mode avancé passe aussi en écran LCD vert olive : panneaux, boutons, statistiques, colonne de droite, fenêtres Premium et options. Plus aucun texte cyan illisible sur fond vert.
+- L’écran de jeu reste sombre pour garder le contraste des jeux.
+
+## V130 — Nouvelle identité « Écran de poche »
+- La nouvelle interface ressemble à l’écran LCD vert olive d’une console portable, dans un boîtier gris foncé : fini le fond noir à néons cyan et violet.
+- Titres et boutons en Pixelify Sans, texte en Atkinson Hyperlegible (très lisible) ; polices libres (SIL OFL) intégrées à l’appli, rien n’est chargé depuis Internet.
+- Jaquettes teintées en vert LCD, contrastes vérifiés (texte au moins 4,5:1).
+- Restylés : en-tête, accueil, réglages, menu pause, fenêtre Compte & amis, bulles de messages. Le mode avancé garde son ancien habillage.
+
 ## V129 — Connexion avec Google ou Facebook
 - Fenêtre « Compte & amis » : boutons « Continuer avec Google » et « Continuer avec Facebook » (en plus de l’e-mail).
 - Au premier passage, le joueur choisit seulement son pseudo ; son nom et son e-mail ne sont jamais montrés.

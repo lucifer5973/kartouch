@@ -158,6 +158,7 @@ async function startRom(inputFile, allFiles){
   window.EJS_onGameStart=function(){
     if(boot!==emulatorBootToken)return;
     emulatorStarted=true;setGamingPerformance(true);overlay.classList.add("hidden");setStatus("En jeu","ok");
+    try{window.KARTOUCH_FRAME?.start(launchName);}catch(e){} // V132 : la console autour du jeu
     setMessage("✅ ROM chargée. Utilise le clavier ou une manette compatible.","ok");
     try{screen.setAttribute("tabindex","-1");screen.focus({preventScroll:true});}catch(e){}
     try{document.querySelector("#screen canvas")?.focus?.();}catch(e){}
@@ -170,6 +171,7 @@ async function startRom(inputFile, allFiles){
   };
   window.EJS_onExit=function(){
     if(boot!==emulatorBootToken)return;
+    try{window.KARTOUCH_FRAME?.stop();}catch(e){}
     closeGameAudio();setHomeMode(true);renderHome();emulatorStarted=false;setGamingPerformance(false);setStatus("Prêt","warn");setMessage("Émulateur arrêté. Tu peux choisir un autre jeu.");
   };
 
