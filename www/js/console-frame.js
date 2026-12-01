@@ -30,11 +30,11 @@
   // étiquette de modèle, et coloris (classes kt-body / kt-body2, couleurs dans des variables CSS).
   const INK = '#1f2616', LCD = '#c6cf9c', DARK = '#141612';
   const COLORS = {
-    olive:  { name: 'Olive',  body: '#9aa27c', body2: '#7f8766', ink: '#1f2616' },
-    gris:   { name: 'Gris',   body: '#b9b7b0', body2: '#9c9a93', ink: '#22221f' },
-    creme:  { name: 'Crème',  body: '#e6dcc4', body2: '#cbbfa4', ink: '#2a261c' },
-    fume:   { name: 'Fumé',   body: 'rgba(58,66,60,.62)', body2: 'rgba(30,36,32,.7)', ink: '#141612' },
-    rouge:  { name: 'Rouge',  body: '#b8473a', body2: '#963528', ink: '#22120e' }
+    olive:  { name: 'Olive',  body: '#9aa27c', body2: '#7f8766', ink: '#1f2616', bg1: '#1e6b66', bg2: '#0d2f3a' },
+    gris:   { name: 'Gris',   body: '#b9b7b0', body2: '#9c9a93', ink: '#22221f', bg1: '#4a3f9a', bg2: '#1b1a4a' },
+    creme:  { name: 'Crème',  body: '#e6dcc4', body2: '#cbbfa4', ink: '#2a261c', bg1: '#2f6e9e', bg2: '#13314f' },
+    fume:   { name: 'Fumé',   body: 'rgba(58,66,60,.62)', body2: 'rgba(30,36,32,.7)', ink: '#141612', bg1: '#8a4fb0', bg2: '#2a1540' },
+    rouge:  { name: 'Rouge',  body: '#b8473a', body2: '#963528', ink: '#22120e', bg1: '#e0a73a', bg2: '#6b3a12' }
   };
   const COLOR_ORDER = ['olive', 'gris', 'creme', 'fume', 'rouge'];
   const DEFS = `<defs>
@@ -53,8 +53,8 @@
       ${k(-a / 2, -L / 2, a, a + 1, 'up')}${k(-a / 2, a / 2 - 1, a, a + 1, 'down')}${k(-L / 2, -a / 2, a + 1, a, 'left')}${k(a / 2 - 1, -a / 2, a + 1, a, 'right')}
       <circle cx="${cx}" cy="${cy}" r="${a * .22}" fill="#fff" opacity=".12"/>`;
   };
-  const btn = (cx, cy, r, key, label) => `<circle cx="${cx + 2}" cy="${cy + 4}" r="${r}" fill="#000" opacity=".2"/><g class="kt-k" data-k="${key}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--kt-ink)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#ktBtn)"/></g>` +
-    (label ? `<text x="${cx + r + 6}" y="${cy + r + 2}" font-family="Pixelify Sans,monospace" font-size="${Math.round(r * .7)}" fill="var(--kt-ink)" opacity=".7">${label}</text>` : '');
+  const btn = (cx, cy, r, key, label) => `<circle cx="${cx + 1}" cy="${cy + 2.5}" r="${r}" fill="#000" opacity=".18"/><g class="kt-k" data-k="${key}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--kt-ink)"/><path d="M${cx - r * .62} ${cy - r * .2} a${r * .66} ${r * .66} 0 0 1 ${r * .82} ${-r * .44}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="${Math.max(1.5, r * .14)}" stroke-linecap="round"/></g>` +
+    (label ? `<text x="${cx + r + 5}" y="${cy + r * .9}" font-family="Pixelify Sans,monospace" font-size="${Math.max(9, Math.round(r * .62))}" fill="var(--kt-ink)" opacity=".55">${label}</text>` : '');
   const pill = (x, y, w, h, key, rot) => `<g ${rot ? `transform="rotate(${rot} ${x + w / 2} ${y + h / 2})"` : ''}><rect x="${x + 1}" y="${y + 3}" width="${w}" height="${h}" rx="${h / 2}" fill="#000" opacity=".2"/><rect class="kt-k kt-body2" data-k="${key}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" stroke="var(--kt-ink)" stroke-width="3"/></g>`;
   const screw = (cx, cy) => `<g class="kt-screw" opacity=".85"><circle cx="${cx}" cy="${cy}" r="6" class="kt-body2" stroke="var(--kt-ink)" stroke-width="1.5"/><line x1="${cx - 3.5}" y1="${cy + 1.5}" x2="${cx + 3.5}" y2="${cy - 1.5}" stroke="var(--kt-ink)" stroke-width="1.6" stroke-linecap="round"/></g>`;
   const ridges = (x, y, n, len, gap, vertical) => { let o = '<g stroke="var(--kt-ink)" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round">'; for (let i = 0; i < n; i++) o += vertical ? `<line x1="${x + i * gap}" y1="${y}" x2="${x + i * gap}" y2="${y + len}"/>` : `<line x1="${x}" y1="${y + i * gap}" x2="${x + len}" y2="${y + i * gap}"/>`; return o + '</g>'; };
@@ -66,27 +66,26 @@
   const DEV = {
     vert: { w: 360, h: 600, scr: [60, 64, 240, 216], svg: DEFS + bodyRect(6, 6, 348, 588, 26) +
       bezel(36, 36, 288, 272, 12) + led(48, 150) + text(180, 334, 18, 'KARTOUCH POCKET') +
-      dpad(120, 396, 28) + btn(292, 376, 24, 'a', 'A') + btn(238, 410, 24, 'b', 'B') +
+      dpad(120, 396, 28) + btn(286, 380, 17, 'a', 'A') + btn(244, 404, 17, 'b', 'B') +
       pill(126, 486, 46, 14, 'select') + pill(188, 486, 46, 14, 'start') +
       text(149, 518, 10, 'SELECT', 1, .6) + text(211, 518, 10, 'START', 1, .6) +
-      holes(180, 556, 6, 3, 18, 5) + ridges(22, 470, 5, 60, 8, true) + screw(330, 570) + screw(30, 30) +
-      label(250, 520, 86, 20, 'MODÈLE KP-01') },
+      holes(180, 556, 6, 3, 18, 5) + ridges(22, 470, 5, 60, 8, true) + screw(330, 570) + screw(30, 30)  },
     horiz: { w: 760, h: 380, scr: [220, 80, 320, 214], svg: DEFS +
+      `<path class="kt-k kt-body2" data-k="l" d="M92 22 q8 -14 34 -16 h58 q10 0 12 10 v14 h-104 z" stroke="var(--kt-ink)" stroke-opacity=".5" stroke-width="2"/><path class="kt-k kt-body2" data-k="r" d="M668 22 q-8 -14 -34 -16 h-58 q-10 0 -12 10 v14 h104 z" stroke="var(--kt-ink)" stroke-opacity=".5" stroke-width="2"/>` +
       body('M120 10 h520 a110 110 0 0 1 110 110 v150 a100 100 0 0 1 -100 100 h-540 a100 100 0 0 1 -100 -100 v-150 a110 110 0 0 1 110 -110 z') +
-      `<rect class="kt-k kt-body2" data-k="l" x="70" y="2" width="120" height="14" rx="7" stroke="var(--kt-ink)" stroke-width="3"/><rect class="kt-k kt-body2" data-k="r" x="570" y="2" width="120" height="14" rx="7" stroke="var(--kt-ink)" stroke-width="3"/>` +
       bezel(196, 56, 368, 262, 14) + led(160, 90) + text(380, 346, 18, 'KARTOUCH POCKET') +
-      dpad(117, 189, 26) + btn(660, 166, 22, 'a', 'A') + btn(614, 204, 22, 'b', 'B') +
+      dpad(117, 189, 26) + btn(652, 170, 16, 'a', 'A') + btn(618, 198, 16, 'b', 'B') +
       pill(96, 290, 40, 12, 'select') + pill(624, 290, 40, 12, 'start') +
       holes(640, 262, 5, 3, 15, 4.5) + ridges(40, 130, 4, 90, 9, true) + ridges(712, 130, 4, 90, -9, true) +
-      screw(60, 320) + screw(700, 320) + label(505, 336, 96, 18, 'MODÈLE KP-02') },
+      screw(60, 320) + screw(700, 320) },
     dual: { w: 420, h: 660, scr: [70, 44, 280, 420], svg: DEFS + bodyRect(6, 6, 408, 648, 30) +
       bezel(46, 20, 328, 468, 14) +
       `<rect x="6" y="244" width="20" height="22" class="kt-body2"/><rect x="394" y="244" width="20" height="22" class="kt-body2"/>` +
       `<line x1="12" y1="255" x2="408" y2="255" stroke="var(--kt-ink)" stroke-opacity=".0"/>` +
       text(210, 516, 17, 'KARTOUCH DUO') + led(76, 511) +
-      dpad(98, 584, 24) + btn(350, 556, 16, 'x') + btn(318, 586, 16, 'y') + btn(382, 586, 16, 'a') + btn(350, 616, 16, 'b') +
+      dpad(98, 584, 24) + btn(350, 560, 12, 'x') + btn(324, 584, 12, 'y') + btn(376, 584, 12, 'a') + btn(350, 608, 12, 'b') +
       pill(166, 600, 36, 11, 'select') + pill(218, 600, 36, 11, 'start') +
-      holes(210, 634, 6, 2, 15, 4) + screw(26, 630) + screw(394, 630) + label(160, 530, 100, 18, 'MODÈLE KD-01') },
+      holes(210, 634, 6, 2, 15, 4) + screw(26, 630) + screw(394, 630) },
     tv: { w: 820, h: 640, scr: [70, 66, 560, 420], svg: DEFS + bodyRect(8, 8, 804, 560, 34) +
       bezel(44, 40, 612, 472, 40) + `<rect x="70" y="66" width="560" height="420" rx="20" fill="url(#ktGlass)" pointer-events="none" class="kt-glass"/>` +
       `<rect x="680" y="40" width="104" height="472" rx="12" class="kt-body2" stroke="var(--kt-ink)" stroke-width="4"/>` +
@@ -94,13 +93,17 @@
       `<g class="kt-k" data-k="select"><circle cx="732" cy="200" r="22" class="kt-body" stroke="var(--kt-ink)" stroke-width="5"/><circle cx="732" cy="200" r="22" fill="url(#ktBtn)"/></g>` +
       ridges(704, 290, 4, 56, 22, false) + holes(732, 382, 4, 3, 13, 3.5) + led(732, 420, 7) + text(732, 470, 16, 'KARTOUCH', 2) +
       `<rect x="120" y="566" width="80" height="60" class="kt-body2" stroke="var(--kt-ink)" stroke-width="5"/><rect x="620" y="566" width="80" height="60" class="kt-body2" stroke="var(--kt-ink)" stroke-width="5"/>` +
-      screw(30, 30) + screw(790, 30) + screw(30, 546) + screw(790, 546) + label(560, 530, 100, 22, 'MODÈLE KT-14') }
+      screw(30, 30) + screw(790, 30) + screw(30, 546) + screw(790, 546) }
   };
 
   let state = null; // { name, family, frameEl, ro, bootEl }
 
   const css = `
-#ktFrame{position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#2b2e29}
+#ktFrame{position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 60% 55% at 50% 45%,rgba(255,255,255,.22),transparent 70%),
+    radial-gradient(circle,rgba(255,255,255,.10) 1.2px,transparent 1.4px) 0 0/18px 18px,
+    linear-gradient(160deg,var(--kt-bg1,#1e6b66),var(--kt-bg2,#0d2f3a));
+  transition:background .4s}
 #ktFrame svg{position:absolute;display:block;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
 #game.kt-framed:before,#game.kt-framed:after{display:none!important}
 #game.kt-framed{box-shadow:none!important}
@@ -184,7 +187,7 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
   function applyColor() {
     const f = state?.frameEl; if (!f) return;
     const c = COLORS[colorId()];
-    f.style.setProperty('--kt-body', c.body); f.style.setProperty('--kt-body2', c.body2); f.style.setProperty('--kt-ink', c.ink);
+    f.style.setProperty('--kt-body', c.body); f.style.setProperty('--kt-body2', c.body2); f.style.setProperty('--kt-ink', c.ink); f.style.setProperty('--kt-bg1', c.bg1); f.style.setProperty('--kt-bg2', c.bg2);
     f.dataset.color = colorId();
   }
   function cycleColor() {

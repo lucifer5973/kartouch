@@ -1,4 +1,5 @@
 // V111 — ⏪ Rembobiner (maintenir) et ⏩ Avance rapide ×3 pour les jeux lancés dans Kartouch (EmulatorJS).
+const plain = s => String(s || '').replace(/^[^\p{L}\p{N}×]+/u, '');
 // Commandes EmulatorJS : simulateInput(0, 27, 1/0) = avance rapide, simulateInput(0, 28, 1/0) = rembobinage
 // (le rembobinage doit être activé au lancement : option « rewindEnabled »).
 // Rembobinage réservé aux consoles légères : sur N64 / PS1 / DS / PSP il ralentirait le jeu, et L2/R2 y sont des
@@ -68,7 +69,7 @@
     if (row) row.style.display = on ? 'flex' : 'none';
     if (r) { r.disabled = !on || !canRewind(); r.classList.toggle('active', rwOn);
       r.title = on && !canRewind() ? 'Rembobinage disponible sur GB, GBA, NES, SNES, Mega Drive…' : 'Maintenir pour revenir en arrière (manette : L2 · clavier : Retour arrière)'; }
-    if (f) { f.disabled = !on; f.classList.toggle('active', ffOn); f.textContent = ffOn ? '⏩ ×1' : '⏩ ×3'; if (r) r.style.display = canRewind() ? '' : 'none';
+    if (f) { f.disabled = !on; f.classList.toggle('active', ffOn); f.textContent = ffOn ? '» ×1' : '» ×3'; if (r) r.style.display = canRewind() ? '' : 'none';
       f.title = 'Avance rapide (manette : maintenir R2 · clavier : Tab)'; }
   }
 
@@ -82,7 +83,7 @@
     const mk = (id, txt) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = txt; b.disabled = true;
       b.style.cssText = 'padding:6px 12px;border-radius:999px;border:1px solid rgba(120,150,255,.7);background:rgba(10,14,40,.78);color:#e8f0ff;font:700 13px system-ui,sans-serif;cursor:pointer;opacity:.85';
       row.appendChild(b); return b; };
-    const r = mk('rewindBtn', tr('rewind_btn')), f = mk('ffBtn', '⏩ ×3');
+    const r = mk('rewindBtn', '« ' + plain(tr('rewind_btn'))), f = mk('ffBtn', '» ×3');
     host.appendChild(row);
     const down = e => { e.preventDefault(); setRewind(true); }, up = () => setRewind(false);
     r.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => r.addEventListener(n, up));
@@ -127,6 +128,6 @@
   }, 500);
 
   addButtons(); refresh(); requestAnimationFrame(pollPads);
-  window.addEventListener('kartouch-lang', () => { const r = $('rewindBtn'); if (r) r.textContent = tr('rewind_btn'); });
+  window.addEventListener('kartouch-lang', () => { const r = $('rewindBtn'); if (r) r.textContent = '« ' + plain(tr('rewind_btn')); });
   window.JARVIS_SPEED = { setFast, setRewind, canRewind, state: () => ({ ffOn, rwOn }) };
 })();

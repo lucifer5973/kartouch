@@ -1,5 +1,18 @@
 # Changelog
 
+## V139
+- Touches de jeu plus légères, style menu rétro : police pixel, sans fond ni bordure, discrètes au repos, curseur ▸ au survol. Même style pour Retour et ×3.
+
+## V138
+- Fond vivant derrière la console : dégradé coloré, halo et trame de points, assorti à chaque coloris (sarcelle, indigo, bleu, violet, ambre).
+
+## V137 — Gâchettes discrètes
+- Les gâchettes L/R de la portable horizontale ne dépassent plus comme deux barres au-dessus de la console : elles sont glissées derrière le boîtier, seul un fin bord arrondi reste visible (et s’enfonce toujours quand on appuie).
+
+## V136 — Consoles plus sobres
+- Boutons A/B/X/Y plus petits et plus discrets : plus de gros reflet brillant, juste un léger liseré.
+- Étiquettes « MODÈLE … » retirées de toutes les consoles.
+
 ## V135 — Les petits détails des consoles
 - Relief : reflets sur le plastique, ombres sous les boutons, vitre de la télé.
 - Les boutons dessinés s’enfoncent pour de vrai quand on appuie sur la manette ou le clavier (croix, A, B, X, Y, L, R, Start, Select).

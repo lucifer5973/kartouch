@@ -49,8 +49,8 @@ module.exports = async (ok, skip) => {
     await page.keyboard.up('ArrowLeft'); await page.keyboard.up('x'); await page.waitForTimeout(120);
     const up = await page.evaluate(() => document.querySelectorAll('#ktFrame .kt-k.down').length);
     ok(down === 'a,left' && up === 0, 'consoles détaillées : les boutons dessinés s’enfoncent quand on appuie (clavier ou manette)', JSON.stringify({ down, up }));
-    const det = await page.evaluate(() => ['a.gb', 'b.gba', 'c.nds', 'd.sfc'].map(n => { KARTOUCH_FRAME.start(n); const h = document.getElementById('ktFrame').innerHTML; const f = document.getElementById('ktFrame'); return [/MODÈLE K/.test(f.textContent), /ktShine/.test(h), f.querySelectorAll('.kt-screw').length >= 2, f.querySelectorAll('.kt-k').length >= 2].every(Boolean); }));
-    ok(det.every(Boolean), 'consoles détaillées : relief, vis, étiquette de modèle et boutons sur chaque console', JSON.stringify(det));
+    const det = await page.evaluate(() => ['a.gb', 'b.gba', 'c.nds', 'd.sfc'].map(n => { KARTOUCH_FRAME.start(n); const h = document.getElementById('ktFrame').innerHTML; const f = document.getElementById('ktFrame'); return [!/MODÈLE/.test(f.textContent), /ktShine/.test(h), f.querySelectorAll('.kt-screw').length >= 2, f.querySelectorAll('.kt-k').length >= 2].every(Boolean); }));
+    ok(det.every(Boolean), 'consoles détaillées : relief, vis et boutons sur chaque console (sans étiquette « modèle »)', JSON.stringify(det));
     await page.evaluate(() => { localStorage.removeItem('kartouchFrameColor'); KARTOUCH_FRAME.start('d.gba'); });
 
     const label = await page.textContent('#simpleGameBar [data-k=frame]');

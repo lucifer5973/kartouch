@@ -224,7 +224,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
     const bb = $('simpleBackPanel'); if (bb) bb.textContent = t('simple');
     const tag = document.querySelector('.brand-tag'); if (tag) tag.textContent = t('tagline');
     const acc = $('accountBtn'); if (acc && /^👤 (COMPTE|Compte|Account|Cuenta|Konto|Conta)$/.test(acc.textContent.trim())) acc.textContent = t('account');
-    document.querySelectorAll('#simpleGameBar [data-k]').forEach(x => { x.textContent = t(x.dataset.k); });
+    document.querySelectorAll('#simpleGameBar [data-k]').forEach(x => { x.textContent = t(x.dataset.k).replace(/^[^\p{L}\p{N}]+/u, ''); x.title = x.textContent; });
   }
 
   // V121 — dans la nouvelle interface, la zone de messages (« Partie reprise », erreurs, choix à faire…) était

@@ -72,7 +72,16 @@ html #simpleBackPanel{background:var(--lcd)!important;color:var(--ink)!important
 html body:not(.simple-ui) #simpleSettingsBtn{background:var(--ink)!important;color:var(--lcd)!important;box-shadow:none!important}
 
 /* barre pendant le jeu */
-html #simpleGameBar button{background:var(--ink)!important;color:var(--lcd)!important;border:2px solid var(--lcd-3)!important;border-radius:4px!important;font-family:var(--px)!important;opacity:.92}
+/* V139 — touches de jeu légères, style menu rétro */
+html #simpleGameBar,html #speedRow{gap:1px!important;padding:3px!important;background:rgba(0,0,0,.30);border-radius:3px;opacity:.5;transition:opacity .25s}
+html #simpleGameBar:hover,html #simpleGameBar:focus-within,html #speedRow:hover,html #speedRow:focus-within{opacity:1}
+html #simpleGameBar button,html #speedRow button{background:transparent!important;border:0!important;border-radius:2px!important;color:#e6efc0!important;font:400 11px/1 var(--px),monospace!important;text-transform:uppercase;letter-spacing:.09em;padding:6px 9px!important;text-shadow:0 1px 0 rgba(0,0,0,.8);opacity:1!important;box-shadow:none!important;cursor:pointer}
+html #simpleGameBar button::before,html #speedRow button::before{content:'▸';display:inline-block;width:0;overflow:hidden;opacity:0;transition:width .15s,opacity .15s}
+html #simpleGameBar button:hover,html #simpleGameBar button:focus-visible,html #speedRow button:hover:not(:disabled),html #speedRow button:focus-visible{background:rgba(255,255,255,.12)!important;color:#fff!important;outline:none}
+html #simpleGameBar button:hover::before,html #simpleGameBar button:focus-visible::before,html #speedRow button:hover:not(:disabled)::before,html #speedRow button:focus-visible::before{width:1em;opacity:1}
+html #speedRow button.active{color:#ffd45a!important}
+html #speedRow button:disabled{opacity:.4!important;cursor:default}
+@media (hover:none){html #simpleGameBar,html #speedRow{opacity:.65}}
 
 /* ---------- fenêtres : réglages, menu pause, compte & amis, bulles ---------- */
 html #simpleSettings,html #padMenu{background:rgba(20,22,18,.78)!important}
