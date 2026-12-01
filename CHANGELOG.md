@@ -1,5 +1,11 @@
 # Changelog
 
+## V135 — Les petits détails des consoles
+- Relief : reflets sur le plastique, ombres sous les boutons, vitre de la télé.
+- Les boutons dessinés s’enfoncent pour de vrai quand on appuie sur la manette ou le clavier (croix, A, B, X, Y, L, R, Start, Select).
+- Vis, rainures de prise en main, étiquette de modèle (KP-01, KP-02, KD-01, KT-14), gâchettes L/R sur la portable horizontale.
+- Cinq coloris : olive, gris, crème, fumé transparent, rouge — bouton « 🎨 Coloris » dans la barre de jeu (choix gardé).
+
 ## V134 — Les trous du haut-parleur
 - Chaque console dessinée montre maintenant les petits trous d’où sort le son : sous les boutons de la portable horizontale, en bas de la portable verticale et de la double écran, sur le panneau de la télé.
 

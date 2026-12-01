@@ -25,48 +25,76 @@
   function familyFor(name) { return FAMILY[extOf(name)] || 'tv'; }
   function systemFor(name) { return NAMES[extOf(name)] || 'Rétro'; }
 
-  // --- les consoles : viewBox, zone de l'écran de jeu (même repère), dessin SVG original
-  const INK = '#1f2616', LCD = '#c6cf9c', BODY = '#9aa27c', BODY2 = '#7f8766', DARK = '#141612';
+  // --- les consoles : viewBox, zone de l'écran de jeu (même repère), dessin SVG original.
+  // V135 : relief (reflets, ombres), boutons qui s'enfoncent (classe kt-k + data-k), vis, rainures,
+  // étiquette de modèle, et coloris (classes kt-body / kt-body2, couleurs dans des variables CSS).
+  const INK = '#1f2616', LCD = '#c6cf9c', DARK = '#141612';
+  const COLORS = {
+    olive:  { name: 'Olive',  body: '#9aa27c', body2: '#7f8766', ink: '#1f2616' },
+    gris:   { name: 'Gris',   body: '#b9b7b0', body2: '#9c9a93', ink: '#22221f' },
+    creme:  { name: 'Crème',  body: '#e6dcc4', body2: '#cbbfa4', ink: '#2a261c' },
+    fume:   { name: 'Fumé',   body: 'rgba(58,66,60,.62)', body2: 'rgba(30,36,32,.7)', ink: '#141612' },
+    rouge:  { name: 'Rouge',  body: '#b8473a', body2: '#963528', ink: '#22120e' }
+  };
+  const COLOR_ORDER = ['olive', 'gris', 'creme', 'fume', 'rouge'];
+  const DEFS = `<defs>
+    <linearGradient id="ktShine" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <radialGradient id="ktBtn" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ktGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>`;
+  // briques de dessin
+  const body = d => `<path class="kt-body" d="${d}" stroke="var(--kt-ink)" stroke-width="6"/><path d="${d}" fill="url(#ktShine)" pointer-events="none"/>`;
+  const bodyRect = (x, y, w, h, r) => body(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 -${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r} -${r}z`);
+  const bezel = (x, y, w, h, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--kt-ink)"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 1}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`;
+  const dpad = (cx, cy, a) => { // a = demi-largeur d'un bras
+    const L = a * 3, k = (dx, dy, w, h, key) => `<rect class="kt-k" data-k="${key}" x="${cx + dx}" y="${cy + dy}" width="${w}" height="${h}" rx="3" fill="var(--kt-ink)"/>`;
+    return `<rect x="${cx - L / 2 + 3}" y="${cy - a / 2 + 4}" width="${L}" height="${a}" rx="4" fill="#000" opacity=".2"/><rect x="${cx - a / 2 + 3}" y="${cy - L / 2 + 4}" width="${a}" height="${L}" rx="4" fill="#000" opacity=".2"/>
+      <rect x="${cx - a / 2}" y="${cy - a / 2}" width="${a}" height="${a}" fill="var(--kt-ink)"/>
+      ${k(-a / 2, -L / 2, a, a + 1, 'up')}${k(-a / 2, a / 2 - 1, a, a + 1, 'down')}${k(-L / 2, -a / 2, a + 1, a, 'left')}${k(a / 2 - 1, -a / 2, a + 1, a, 'right')}
+      <circle cx="${cx}" cy="${cy}" r="${a * .22}" fill="#fff" opacity=".12"/>`;
+  };
+  const btn = (cx, cy, r, key, label) => `<circle cx="${cx + 2}" cy="${cy + 4}" r="${r}" fill="#000" opacity=".2"/><g class="kt-k" data-k="${key}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--kt-ink)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#ktBtn)"/></g>` +
+    (label ? `<text x="${cx + r + 6}" y="${cy + r + 2}" font-family="Pixelify Sans,monospace" font-size="${Math.round(r * .7)}" fill="var(--kt-ink)" opacity=".7">${label}</text>` : '');
+  const pill = (x, y, w, h, key, rot) => `<g ${rot ? `transform="rotate(${rot} ${x + w / 2} ${y + h / 2})"` : ''}><rect x="${x + 1}" y="${y + 3}" width="${w}" height="${h}" rx="${h / 2}" fill="#000" opacity=".2"/><rect class="kt-k kt-body2" data-k="${key}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" stroke="var(--kt-ink)" stroke-width="3"/></g>`;
+  const screw = (cx, cy) => `<g class="kt-screw" opacity=".85"><circle cx="${cx}" cy="${cy}" r="6" class="kt-body2" stroke="var(--kt-ink)" stroke-width="1.5"/><line x1="${cx - 3.5}" y1="${cy + 1.5}" x2="${cx + 3.5}" y2="${cy - 1.5}" stroke="var(--kt-ink)" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  const ridges = (x, y, n, len, gap, vertical) => { let o = '<g stroke="var(--kt-ink)" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round">'; for (let i = 0; i < n; i++) o += vertical ? `<line x1="${x + i * gap}" y1="${y}" x2="${x + i * gap}" y2="${y + len}"/>` : `<line x1="${x}" y1="${y + i * gap}" x2="${x + len}" y2="${y + i * gap}"/>`; return o + '</g>'; };
+  const holes = (cx, cy, cols, rows, gap, r) => { let o = '<g class="kt-spk">'; for (let j = 0; j < rows; j++) { const n = cols - (j % 2); const x0 = cx - (cols - 1) * gap / 2 + (j % 2 ? gap / 2 : 0); for (let i = 0; i < n; i++) o += `<circle cx="${x0 + i * gap}" cy="${cy + (j - (rows - 1) / 2) * gap}" r="${r}"/>`; } return o + '</g>'; };
+  const text = (x, y, size, s, sp = 3, op = 1) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="${size}" fill="var(--kt-ink)" letter-spacing="${sp}" opacity="${op}">${s}</text>`;
+  const led = (cx, cy, r = 6) => `<circle class="kt-led" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  const label = (x, y, w, h, s) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#e8e2cf" stroke="var(--kt-ink)" stroke-opacity=".5"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-family="Atkinson Hyperlegible,sans-serif" font-size="11" fill="#2a261c" letter-spacing="1">${s}</text>`;
+
   const DEV = {
-    vert: { w: 360, h: 600, scr: [60, 64, 240, 216], svg: `
-      <rect x="6" y="6" width="348" height="588" rx="26" fill="${BODY}" stroke="${INK}" stroke-width="6"/>
-      <rect x="36" y="36" width="288" height="272" rx="12" fill="${INK}"/>
-      <circle class="kt-led" cx="48" cy="150" r="6"/>
-      <text x="180" y="334" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="18" fill="${INK}" letter-spacing="3">KARTOUCH POCKET</text>
-      <path d="M78 382 h28 v-28 h28 v28 h28 v28 h-28 v28 h-28 v-28 h-28 z" fill="${INK}"/>
-      <circle cx="292" cy="376" r="24" fill="${INK}"/><circle cx="238" cy="410" r="24" fill="${INK}"/>
-      <rect x="126" y="486" width="46" height="14" rx="7" fill="${BODY2}" stroke="${INK}" stroke-width="3"/>
-      <rect x="188" y="486" width="46" height="14" rx="7" fill="${BODY2}" stroke="${INK}" stroke-width="3"/>
-      <g class="kt-spk" fill="${INK}"><circle cx="135" cy="534" r="5"/><circle cx="153" cy="534" r="5"/><circle cx="171" cy="534" r="5"/><circle cx="189" cy="534" r="5"/><circle cx="207" cy="534" r="5"/><circle cx="225" cy="534" r="5"/><circle cx="144" cy="552" r="5"/><circle cx="162" cy="552" r="5"/><circle cx="180" cy="552" r="5"/><circle cx="198" cy="552" r="5"/><circle cx="216" cy="552" r="5"/><circle cx="135" cy="570" r="5"/><circle cx="153" cy="570" r="5"/><circle cx="171" cy="570" r="5"/><circle cx="189" cy="570" r="5"/><circle cx="207" cy="570" r="5"/><circle cx="225" cy="570" r="5"/></g>` },
-    horiz: { w: 760, h: 380, scr: [220, 80, 320, 214], svg: `
-      <path d="M120 10 h520 a110 110 0 0 1 110 110 v150 a100 100 0 0 1 -100 100 h-540 a100 100 0 0 1 -100 -100 v-150 a110 110 0 0 1 110 -110 z" fill="${BODY}" stroke="${INK}" stroke-width="6"/>
-      <rect x="196" y="56" width="368" height="262" rx="14" fill="${INK}"/>
-      <text x="380" y="346" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="18" fill="${INK}" letter-spacing="3">KARTOUCH POCKET</text>
-      <path d="M78 176 h26 v-26 h26 v26 h26 v26 h-26 v26 h-26 v-26 h-26 z" fill="${INK}"/>
-      <circle cx="660" cy="166" r="22" fill="${INK}"/><circle cx="614" cy="204" r="22" fill="${INK}"/>
-      <rect x="96" y="290" width="40" height="12" rx="6" fill="${BODY2}" stroke="${INK}" stroke-width="3"/><rect x="624" y="290" width="40" height="12" rx="6" fill="${BODY2}" stroke="${INK}" stroke-width="3"/>
-      <circle class="kt-led" cx="160" cy="90" r="6"/>
-      <g class="kt-spk" fill="${INK}"><circle cx="610" cy="247" r="4.5"/><circle cx="625" cy="247" r="4.5"/><circle cx="640" cy="247" r="4.5"/><circle cx="655" cy="247" r="4.5"/><circle cx="670" cy="247" r="4.5"/><circle cx="618" cy="262" r="4.5"/><circle cx="632" cy="262" r="4.5"/><circle cx="648" cy="262" r="4.5"/><circle cx="662" cy="262" r="4.5"/><circle cx="610" cy="277" r="4.5"/><circle cx="625" cy="277" r="4.5"/><circle cx="640" cy="277" r="4.5"/><circle cx="655" cy="277" r="4.5"/><circle cx="670" cy="277" r="4.5"/></g>` },
-    dual: { w: 420, h: 660, scr: [70, 44, 280, 420], svg: `
-      <rect x="6" y="6" width="408" height="648" rx="30" fill="${BODY}" stroke="${INK}" stroke-width="6"/>
-      <rect x="46" y="20" width="328" height="468" rx="14" fill="${INK}"/>
-      <rect x="6" y="244" width="20" height="22" fill="${BODY2}"/><rect x="394" y="244" width="20" height="22" fill="${BODY2}"/>
-      <text x="210" y="516" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="17" fill="${INK}" letter-spacing="3">KARTOUCH DUO</text>
-      <circle class="kt-led" cx="76" cy="511" r="6"/>
-      <g class="kt-spk" fill="${INK}"><circle cx="172" cy="624" r="4"/><circle cx="188" cy="624" r="4"/><circle cx="202" cy="624" r="4"/><circle cx="218" cy="624" r="4"/><circle cx="232" cy="624" r="4"/><circle cx="248" cy="624" r="4"/><circle cx="180" cy="640" r="4"/><circle cx="195" cy="640" r="4"/><circle cx="210" cy="640" r="4"/><circle cx="225" cy="640" r="4"/><circle cx="240" cy="640" r="4"/></g>
-      <path d="M62 572 h24 v-24 h24 v24 h24 v24 h-24 v24 h-24 v-24 h-24 z" fill="${INK}"/>
-      <circle cx="350" cy="560" r="17" fill="${INK}"/><circle cx="318" cy="590" r="17" fill="${INK}"/><circle cx="382" cy="590" r="17" fill="${INK}"/><circle cx="350" cy="620" r="17" fill="${INK}"/>` },
-    tv: { w: 820, h: 640, scr: [70, 66, 560, 420], svg: `
-      <rect x="8" y="8" width="804" height="560" rx="34" fill="${BODY}" stroke="${INK}" stroke-width="6"/>
-      <rect x="44" y="40" width="612" height="472" rx="40" fill="${INK}"/>
-      <rect x="680" y="40" width="104" height="472" rx="12" fill="${BODY2}" stroke="${INK}" stroke-width="4"/>
-      <circle cx="732" cy="110" r="30" fill="${BODY}" stroke="${INK}" stroke-width="5"/><line x1="732" y1="110" x2="732" y2="84" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="732" cy="200" r="22" fill="${BODY}" stroke="${INK}" stroke-width="5"/>
-      <g stroke="${INK}" stroke-width="5" stroke-linecap="round"><line x1="704" y1="290" x2="760" y2="290"/><line x1="704" y1="312" x2="760" y2="312"/><line x1="704" y1="334" x2="760" y2="334"/><line x1="704" y1="356" x2="760" y2="356"/></g>
-      <text x="732" y="470" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="16" fill="${INK}" letter-spacing="2">KARTOUCH</text>
-      <circle class="kt-led" cx="732" cy="420" r="7"/>
-      <g class="kt-spk" fill="${INK}"><circle cx="712" cy="369" r="3.5"/><circle cx="726" cy="369" r="3.5"/><circle cx="738" cy="369" r="3.5"/><circle cx="752" cy="369" r="3.5"/><circle cx="719" cy="382" r="3.5"/><circle cx="732" cy="382" r="3.5"/><circle cx="745" cy="382" r="3.5"/><circle cx="712" cy="395" r="3.5"/><circle cx="726" cy="395" r="3.5"/><circle cx="738" cy="395" r="3.5"/><circle cx="752" cy="395" r="3.5"/></g>
-      <rect x="120" y="566" width="80" height="60" fill="${BODY2}" stroke="${INK}" stroke-width="5"/><rect x="620" y="566" width="80" height="60" fill="${BODY2}" stroke="${INK}" stroke-width="5"/>` }
+    vert: { w: 360, h: 600, scr: [60, 64, 240, 216], svg: DEFS + bodyRect(6, 6, 348, 588, 26) +
+      bezel(36, 36, 288, 272, 12) + led(48, 150) + text(180, 334, 18, 'KARTOUCH POCKET') +
+      dpad(120, 396, 28) + btn(292, 376, 24, 'a', 'A') + btn(238, 410, 24, 'b', 'B') +
+      pill(126, 486, 46, 14, 'select') + pill(188, 486, 46, 14, 'start') +
+      text(149, 518, 10, 'SELECT', 1, .6) + text(211, 518, 10, 'START', 1, .6) +
+      holes(180, 556, 6, 3, 18, 5) + ridges(22, 470, 5, 60, 8, true) + screw(330, 570) + screw(30, 30) +
+      label(250, 520, 86, 20, 'MODÈLE KP-01') },
+    horiz: { w: 760, h: 380, scr: [220, 80, 320, 214], svg: DEFS +
+      body('M120 10 h520 a110 110 0 0 1 110 110 v150 a100 100 0 0 1 -100 100 h-540 a100 100 0 0 1 -100 -100 v-150 a110 110 0 0 1 110 -110 z') +
+      `<rect class="kt-k kt-body2" data-k="l" x="70" y="2" width="120" height="14" rx="7" stroke="var(--kt-ink)" stroke-width="3"/><rect class="kt-k kt-body2" data-k="r" x="570" y="2" width="120" height="14" rx="7" stroke="var(--kt-ink)" stroke-width="3"/>` +
+      bezel(196, 56, 368, 262, 14) + led(160, 90) + text(380, 346, 18, 'KARTOUCH POCKET') +
+      dpad(117, 189, 26) + btn(660, 166, 22, 'a', 'A') + btn(614, 204, 22, 'b', 'B') +
+      pill(96, 290, 40, 12, 'select') + pill(624, 290, 40, 12, 'start') +
+      holes(640, 262, 5, 3, 15, 4.5) + ridges(40, 130, 4, 90, 9, true) + ridges(712, 130, 4, 90, -9, true) +
+      screw(60, 320) + screw(700, 320) + label(505, 336, 96, 18, 'MODÈLE KP-02') },
+    dual: { w: 420, h: 660, scr: [70, 44, 280, 420], svg: DEFS + bodyRect(6, 6, 408, 648, 30) +
+      bezel(46, 20, 328, 468, 14) +
+      `<rect x="6" y="244" width="20" height="22" class="kt-body2"/><rect x="394" y="244" width="20" height="22" class="kt-body2"/>` +
+      `<line x1="12" y1="255" x2="408" y2="255" stroke="var(--kt-ink)" stroke-opacity=".0"/>` +
+      text(210, 516, 17, 'KARTOUCH DUO') + led(76, 511) +
+      dpad(98, 584, 24) + btn(350, 556, 16, 'x') + btn(318, 586, 16, 'y') + btn(382, 586, 16, 'a') + btn(350, 616, 16, 'b') +
+      pill(166, 600, 36, 11, 'select') + pill(218, 600, 36, 11, 'start') +
+      holes(210, 634, 6, 2, 15, 4) + screw(26, 630) + screw(394, 630) + label(160, 530, 100, 18, 'MODÈLE KD-01') },
+    tv: { w: 820, h: 640, scr: [70, 66, 560, 420], svg: DEFS + bodyRect(8, 8, 804, 560, 34) +
+      bezel(44, 40, 612, 472, 40) + `<rect x="70" y="66" width="560" height="420" rx="20" fill="url(#ktGlass)" pointer-events="none" class="kt-glass"/>` +
+      `<rect x="680" y="40" width="104" height="472" rx="12" class="kt-body2" stroke="var(--kt-ink)" stroke-width="4"/>` +
+      `<g class="kt-k" data-k="start"><circle cx="732" cy="110" r="30" class="kt-body" stroke="var(--kt-ink)" stroke-width="5"/><circle cx="732" cy="110" r="30" fill="url(#ktBtn)"/><line x1="732" y1="110" x2="732" y2="84" stroke="var(--kt-ink)" stroke-width="6" stroke-linecap="round"/></g>` +
+      `<g class="kt-k" data-k="select"><circle cx="732" cy="200" r="22" class="kt-body" stroke="var(--kt-ink)" stroke-width="5"/><circle cx="732" cy="200" r="22" fill="url(#ktBtn)"/></g>` +
+      ridges(704, 290, 4, 56, 22, false) + holes(732, 382, 4, 3, 13, 3.5) + led(732, 420, 7) + text(732, 470, 16, 'KARTOUCH', 2) +
+      `<rect x="120" y="566" width="80" height="60" class="kt-body2" stroke="var(--kt-ink)" stroke-width="5"/><rect x="620" y="566" width="80" height="60" class="kt-body2" stroke="var(--kt-ink)" stroke-width="5"/>` +
+      screw(30, 30) + screw(790, 30) + screw(30, 546) + screw(790, 546) + label(560, 530, 100, 22, 'MODÈLE KT-14') }
   };
 
   let state = null; // { name, family, frameEl, ro, bootEl }
@@ -77,7 +105,11 @@
 #game.kt-framed:before,#game.kt-framed:after{display:none!important}
 #game.kt-framed{box-shadow:none!important}
 #game.kt-framed #screen{position:absolute!important;z-index:1;background:${DARK};border-radius:6px;overflow:hidden}
+#ktFrame{--kt-body:#9aa27c;--kt-body2:#7f8766;--kt-ink:#1f2616}
+#ktFrame .kt-body{fill:var(--kt-body)}#ktFrame .kt-body2{fill:var(--kt-body2)}
 #ktFrame .kt-spk circle{fill:#141612}
+#ktFrame .kt-k{transition:transform .06s,filter .06s;transform-box:fill-box;transform-origin:center}
+#ktFrame .kt-k.down{transform:translateY(3px) scale(.9);filter:brightness(1.9)}
 #ktFrame .kt-led{fill:#4a2018;stroke:#1f2616;stroke-width:2;transition:fill .15s}
 #ktFrame .kt-led.on{fill:#ff3b2f;filter:drop-shadow(0 0 3px #ff3b2f) drop-shadow(0 0 8px rgba(255,59,47,.7))}
 body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-out infinite}
@@ -146,6 +178,41 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
     const el = b; setTimeout(() => { el.remove(); if (state && state.bootEl === el) state.bootEl = null; }, 2100);
   }
 
+  // ---------- V135 : coloris ----------
+  const COLOR_KEY = 'kartouchFrameColor';
+  const colorId = () => { try { const c = localStorage.getItem(COLOR_KEY); return COLORS[c] ? c : 'olive'; } catch (e) { return 'olive'; } };
+  function applyColor() {
+    const f = state?.frameEl; if (!f) return;
+    const c = COLORS[colorId()];
+    f.style.setProperty('--kt-body', c.body); f.style.setProperty('--kt-body2', c.body2); f.style.setProperty('--kt-ink', c.ink);
+    f.dataset.color = colorId();
+  }
+  function cycleColor() {
+    const next = COLOR_ORDER[(COLOR_ORDER.indexOf(colorId()) + 1) % COLOR_ORDER.length];
+    try { localStorage.setItem(COLOR_KEY, next); } catch (e) {}
+    applyColor(); return COLORS[next].name;
+  }
+
+  // ---------- V135 : les boutons dessinés s'enfoncent ----------
+  // Manette (disposition standard) et touches clavier par défaut du lecteur. On ne fait que regarder :
+  // rien n'est intercepté, le jeu reçoit les touches comme avant.
+  const PAD = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 1: 'a', 0: 'b', 3: 'x', 2: 'y', 4: 'l', 5: 'r', 8: 'select', 9: 'start' };
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', x: 'a', z: 'b', s: 'x', a: 'y', q: 'l', e: 'r', v: 'select', Shift: 'select', Enter: 'start' };
+  const kbDown = new Set();
+  let raf = 0;
+  function pressed() {
+    const on = new Set(kbDown);
+    try { for (const g of navigator.getGamepads?.() || []) { if (!g) continue; g.buttons.forEach((b, i) => { if (PAD[i] && (b.pressed || b.value > .5)) on.add(PAD[i]); });
+      const [x, y] = g.axes || []; if (x < -.5) on.add('left'); if (x > .5) on.add('right'); if (y < -.5) on.add('up'); if (y > .5) on.add('down'); } } catch (e) {}
+    return on;
+  }
+  function showPressed(on) { state?.frameEl?.querySelectorAll('.kt-k').forEach(el => el.classList.toggle('down', on.has(el.dataset.k))); }
+  function loop() { if (!state) { raf = 0; return; } showPressed(pressed()); raf = requestAnimationFrame(loop); }
+  const keyName = e => (e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  window.addEventListener('keydown', e => { const k = KEYS[keyName(e)]; if (k) kbDown.add(k); }, { passive: true });
+  window.addEventListener('keyup', e => { const k = KEYS[keyName(e)]; if (k) kbDown.delete(k); }, { passive: true });
+  window.addEventListener('blur', () => kbDown.clear());
+
   function start(name) {
     stop();
     const game = $('game'); if (!game) return;
@@ -156,7 +223,8 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
     game.insertBefore(f, game.firstChild);
     state = { name, family, system: systemFor(name), frameEl: f, bootEl: null, ro: null };
     try { state.ro = new ResizeObserver(place); state.ro.observe(game); } catch (e) { window.addEventListener('resize', place); }
-    place(); boot();
+    applyColor(); place(); boot();
+    if (!raf) raf = requestAnimationFrame(loop);
   }
 
   function stop() {
@@ -227,5 +295,5 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
   }
   window.KARTOUCH_SOUND = { rewire, set: setSound, get profile() { return soundProfile; }, describe: ctx => ctx && ctx.__ktWired };
 
-  window.KARTOUCH_FRAME = { start, stop, toggle, place, familyFor, systemFor, layout, enabled: wanted, get current() { return state && { family: state.family, system: state.system }; } };
+  window.KARTOUCH_FRAME = { cycleColor, colors: COLOR_ORDER, get color() { return colorId(); }, pressed: () => [...pressed()], start, stop, toggle, place, familyFor, systemFor, layout, enabled: wanted, get current() { return state && { family: state.family, system: state.system }; } };
 })();

@@ -38,6 +38,21 @@ module.exports = async (ok, skip) => {
     const leds = await page.evaluate(() => ['a.gb', 'c.nds', 'd.sfc', 'e.gba'].map(n => { KARTOUCH_FRAME.start(n); return document.querySelectorAll('#ktFrame .kt-led').length; }));
     ok(leds.join() === '1,1,1,1', 'console autour du jeu : une LED sur chaque console', leds.join());
 
+    // V135 — détails : coloris, boutons qui s'enfoncent, vis et étiquette
+    await page.evaluate(() => { localStorage.removeItem('kartouchFrameColor'); KARTOUCH_FRAME.start('d.gba'); });
+    const col0 = await page.evaluate(() => getComputedStyle(document.querySelector('#ktFrame .kt-body')).fill);
+    await page.click('#simpleGameBar [data-k=frame_color]');
+    const col1 = await page.evaluate(() => ({ c: KARTOUCH_FRAME.color, fill: getComputedStyle(document.querySelector('#ktFrame .kt-body')).fill, saved: localStorage.getItem('kartouchFrameColor') }));
+    ok(/154, 162, 124/.test(col0) && col1.c === 'gris' && /185, 183, 176/.test(col1.fill) && col1.saved === 'gris', 'consoles détaillées : le bouton « Coloris » change la couleur de la console (gardée)', JSON.stringify({ col0, col1 }));
+    await page.keyboard.down('ArrowLeft'); await page.keyboard.down('x'); await page.waitForTimeout(120);
+    const down = await page.evaluate(() => [...document.querySelectorAll('#ktFrame .kt-k.down')].map(e => e.dataset.k).sort().join(','));
+    await page.keyboard.up('ArrowLeft'); await page.keyboard.up('x'); await page.waitForTimeout(120);
+    const up = await page.evaluate(() => document.querySelectorAll('#ktFrame .kt-k.down').length);
+    ok(down === 'a,left' && up === 0, 'consoles détaillées : les boutons dessinés s’enfoncent quand on appuie (clavier ou manette)', JSON.stringify({ down, up }));
+    const det = await page.evaluate(() => ['a.gb', 'b.gba', 'c.nds', 'd.sfc'].map(n => { KARTOUCH_FRAME.start(n); const h = document.getElementById('ktFrame').innerHTML; const f = document.getElementById('ktFrame'); return [/MODÈLE K/.test(f.textContent), /ktShine/.test(h), f.querySelectorAll('.kt-screw').length >= 2, f.querySelectorAll('.kt-k').length >= 2].every(Boolean); }));
+    ok(det.every(Boolean), 'consoles détaillées : relief, vis, étiquette de modèle et boutons sur chaque console', JSON.stringify(det));
+    await page.evaluate(() => { localStorage.removeItem('kartouchFrameColor'); KARTOUCH_FRAME.start('d.gba'); });
+
     const label = await page.textContent('#simpleGameBar [data-k=frame]');
     await page.click('#simpleGameBar [data-k=frame]');
     const off = await page.evaluate(() => ({ framed: document.getElementById('game').classList.contains('kt-framed'), w: document.getElementById('screen').style.width, saved: localStorage.getItem('kartouchFrame') }));

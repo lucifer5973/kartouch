@@ -168,7 +168,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
     const bar = document.createElement('div'); bar.id = 'simpleGameBar';
     const mk = (key, target) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = key; b.onclick = () => $(target)?.click(); bar.appendChild(b); };
     mk('fullscreen', 'fs'); mk('cheats', 'cheatBtn'); mk('graphics', 'graphicsBtn'); mk('quit', 'stopGame');
-    const fb = document.createElement('button'); fb.type = 'button'; fb.dataset.k = 'frame'; fb.onclick = () => window.KARTOUCH_FRAME?.toggle(); bar.insertBefore(fb, bar.firstChild);
+    const fb = document.createElement('button'); fb.type = 'button'; fb.dataset.k = 'frame'; fb.onclick = () => window.KARTOUCH_FRAME?.toggle(); bar.insertBefore(fb, bar.firstChild); const cb = document.createElement('button'); cb.type = 'button'; cb.dataset.k = 'frame_color'; cb.onclick = () => { const n = window.KARTOUCH_FRAME?.cycleColor(); if (n && window.setMessage) setMessage('🎨 Coloris : ' + n, 'ok'); }; bar.insertBefore(cb, fb.nextSibling);
     game.appendChild(bar);
   }
 

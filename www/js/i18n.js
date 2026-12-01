@@ -84,6 +84,7 @@
     privacy:      { fr: '🔒 Politique de confidentialité', en: '🔒 Privacy policy', es: '🔒 Política de privacidad', de: '🔒 Datenschutzerklärung', it: '🔒 Informativa sulla privacy', pt: '🔒 Política de privacidade' },
     licences:     { fr: '📜 Licences et code source', en: '📜 Licences and source code', es: '📜 Licencias y código fuente', de: '📜 Lizenzen und Quellcode', it: '📜 Licenze e codice sorgente', pt: '📜 Licenças e código-fonte' },
     frame:        { fr: '🖼 Cadre', en: '🖼 Frame', es: '🖼 Marco', de: '🖼 Rahmen', it: '🖼 Cornice', pt: '🖼 Moldura' },
+    frame_color:  { fr: '🎨 Coloris', en: '🎨 Colour', es: '🎨 Color', de: '🎨 Farbe', it: '🎨 Colore', pt: '🎨 Cor' },
     tagline:      { fr: 'Tous tes jeux. Aucun réglage.', en: 'All your games. Zero setup.', es: 'Todos tus juegos. Sin ajustes.', de: 'Alle deine Spiele. Null Einrichtung.', it: 'Tutti i tuoi giochi. Zero impostazioni.', pt: 'Todos os seus jogos. Zero configuração.' },
     fr_online:    { fr: '{n} en ligne', en: '{n} online', es: '{n} en línea', de: '{n} online', it: '{n} online', pt: '{n} online' },
     fr_req1:      { fr: '1 demande', en: '1 request', es: '1 solicitud', de: '1 Anfrage', it: '1 richiesta', pt: '1 pedido' },
