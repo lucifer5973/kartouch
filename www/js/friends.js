@@ -140,11 +140,23 @@
     updateBadge(); render();
     return true;
   }
+  // V141 — n'affiche que les connexions réellement activées sur le serveur (évite « provider is not enabled »)
+  let providers = null, providersLoading = false;
+  async function loadProviders(){
+    if (providers || providersLoading || !enabled()) return;
+    providersLoading = true;
+    try {
+      const c = cfg(); const r = await fetch(c.url + '/auth/v1/settings', { headers: { apikey: c.key } });
+      if (r.ok) { const j = await r.json(); providers = j.external || {}; render(); }
+    } catch (e) {} finally { providersLoading = false; }
+  }
   function socialButtons(){
-    return `<div class="friends-social">
-      <button type="button" class="social-btn social-google" data-oauth="google" ${busy ? 'disabled' : ''}><span class="social-ico">G</span> Continuer avec Google</button>
-      <button type="button" class="social-btn social-facebook" data-oauth="facebook" ${busy ? 'disabled' : ''}><span class="social-ico">f</span> Continuer avec Facebook</button>
-      <div class="social-or"><span>ou avec ton e-mail</span></div></div>`;
+    loadProviders();
+    const on = p => !providers || providers[p] === true;
+    const g = on('google') ? `<button type="button" class="social-btn social-google" data-oauth="google" ${busy ? 'disabled' : ''}><span class="social-ico">G</span> Continuer avec Google</button>` : '';
+    const f = on('facebook') ? `<button type="button" class="social-btn social-facebook" data-oauth="facebook" ${busy ? 'disabled' : ''}><span class="social-ico">f</span> Continuer avec Facebook</button>` : '';
+    if (!g && !f) return '';
+    return `<div class="friends-social">${g}${f}<div class="social-or"><span>ou avec ton e-mail</span></div></div>`;
   }
 
   // ---------- présence ----------

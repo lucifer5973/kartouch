@@ -1,5 +1,11 @@
 # Changelog
 
+## V141
+- Connexion : seuls les boutons Google / Facebook activés sur le serveur sont affichés (plus d'erreur « provider is not enabled » en cliquant sur Facebook).
+
+## V140
+- Plein écran : les fenêtres (codes de triche, graphismes, menu manette, réglages, messages) s'affichent maintenant par-dessus le jeu au lieu de rester invisibles.
+
 ## V139
 - Touches de jeu plus légères, style menu rétro : police pixel, sans fond ni bordure, discrètes au repos, curseur ▸ au survol. Même style pour Retour et ×3.
 

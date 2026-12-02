@@ -33,7 +33,7 @@ module.exports = async (ok, skip) => {
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(([u, k]) => { localStorage.setItem('retrovaSupabaseUrl', u); localStorage.setItem('retrovaSupabaseKey', k); localStorage.setItem('jarvisSetupSeenV54', '1'); }, [sb.url, sb.anonKey]);
     // Kartouch servi en http (comme le Desktop Bridge), pas en file://
-    await page.route(SITE + '/**', route => {
+    await ctx.route(SITE + '/**', route => {
       const p = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/kartouch-app/, '');
       const f = path.join(ROOT, 'www', p === '/' ? 'index.html' : p);
       if (!f.startsWith(path.join(ROOT, 'www')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
@@ -81,6 +81,16 @@ module.exports = async (ok, skip) => {
     const note = await page.textContent('#friendsModal .friend-note');
     ok(/annulée ou refusée/.test(note) && await page.evaluate(() => location.hash === ''), 'connexion Google annulée : message clair, adresse nettoyée', note);
     ok(errors.length === 0, 'connexion Google / Facebook : aucune erreur JavaScript', errors.join(' | '));
+
+    // V141 — Facebook pas encore activé sur le serveur : son bouton est caché (plus d'erreur « provider is not enabled »).
+    const p2 = await ctx.newPage();
+    await p2.route(sb.url + '/auth/v1/settings', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey' }, body: JSON.stringify({ external: { email: true, google: true, facebook: false } }) }));
+    await p2.goto(SITE + '/index.html');
+    await p2.waitForSelector('#friendsBtn', { timeout: 15000 });
+    await p2.click('#friendsBtn');
+    await p2.waitForFunction(() => document.querySelectorAll('[data-oauth]').length === 1, null, { timeout: 5000 }).catch(() => {});
+    const only = await p2.$$eval('[data-oauth]', b => b.map(x => x.dataset.oauth).join());
+    ok(only === 'google', 'connexion : seul Google est proposé quand Facebook n’est pas activé sur le serveur (V141)', only);
   } finally {
     try { await browser?.close(); } catch (e) {}
     try { await sb?.close(); } catch (e) {}

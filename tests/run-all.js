@@ -1017,6 +1017,7 @@ async function testInstaller() {
   section('3i. Commence sur ton PC, continue sur ton téléphone (V119)');
   await require('./reprise-ui')(ok, skip);
   await require('./console-frame')(ok, skip);
+  await require('./plein-ecran-fenetres')(ok, skip);
 }
 
 async function testCloud() {
