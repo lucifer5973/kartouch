@@ -1,5 +1,23 @@
 # Changelog
 
+## V145
+- Thèmes des fêtes, automatiques selon la date : Noël (1er–26 déc.), Nouvel An (27 déc.–3 janv.), Nouvel An lunaire, Saint-Valentin (10–14 févr.), Pâques (date calculée), Fête de la musique (21 juin), Halloween (24–31 oct.).
+- Guirlande dessinée en pixels en haut de l'écran, flocons / confettis / cœurs / pétales / notes / feuilles sur l'accueil (jamais pendant une partie, rien avec « réduire les animations »), fond de la console aux couleurs de la fête et message à l'allumage (« Joyeux Noël ! »).
+- Réglages → « Thème des fêtes » : automatique, désactivé, ou une fête au choix.
+
+## V144
+- Guide « 💾 Copier mes cartouches » sur l'accueil (et quand la bibliothèque est vide) : quel lecteur USB utiliser (GBxCart RW, GB Operator, Cart Reader), comment copier sa cartouche et sa sauvegarde, comment l'ajouter à Kartouch. Aucun lien vers des jeux. En 6 langues (texte du guide en français et en anglais).
+
+## V143
+- QR code du code ami : bouton « 📱 QR code » dans Amis. Ton ami le scanne avec l'appareil photo de son téléphone → page Kartouch avec le code → « Ouvrir dans Kartouch » (Android) ouvre Amis avec le code déjà rempli.
+- Wizz entre amis (comme sur MSN) : bouton ⚡ Wizz dans la liste d'amis et dans la discussion. L'écran de l'ami tremble avec un petit son original. Un Wizz toutes les 15 s au plus vers le même ami, 30 par heure, rien si l'un a bloqué l'autre, pas de tremblement pour un Wizz de plus de 2 minutes, option « Recevoir les Wizz ».
+- Serveur : relancer supabase/amis.sql dans Supabase (nouvelle table wizz, fonctions send_wizz / my_wizz).
+- Générateur de QR code inclus (licence MIT, Kazuhiko Arase), aucun téléchargement.
+
+## V142
+- Amis : le code ami (et l'e-mail, le pseudo) n'est plus effacé pendant la saisie quand la liste se rafraîchit toute seule. Le champ se vide une fois la demande envoyée.
+- Discussion : bulles lisibles avec le nouveau style (message reçu sur fond sombre, le mien en vert LCD).
+
 ## V141
 - Connexion : seuls les boutons Google / Facebook activés sur le serveur sont affichés (plus d'erreur « provider is not enabled » en cliquant sur Facebook).
 

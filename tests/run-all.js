@@ -1012,12 +1012,15 @@ async function testInstaller() {
   section('3h. Liste d’amis en ligne (V102, Supabase)');
   await require('./amis-sql')(ok, skip);
   await require('./amis-ui')(ok, skip);
+  await require('./qr-wizz')(ok, skip);
   await require('./connexion-sociale')(ok, skip);
   await require('./voice-ui')(ok, skip);
   section('3i. Commence sur ton PC, continue sur ton téléphone (V119)');
   await require('./reprise-ui')(ok, skip);
   await require('./console-frame')(ok, skip);
   await require('./plein-ecran-fenetres')(ok, skip);
+  await require('./guide-cartouches')(ok, skip);
+  await require('./fetes')(ok, skip);
 }
 
 async function testCloud() {

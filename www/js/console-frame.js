@@ -172,6 +172,7 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
     const b = document.createElement('div'); b.id = 'ktBoot'; b.setAttribute('aria-hidden', 'true');
     b.innerHTML = '<div class="k">KARTOUCH</div><div class="s"></div>';
     b.querySelector('.s').textContent = state.system;
+    const hello = window.KARTOUCH_SEASON?.greeting(); if (hello) { const h = document.createElement('div'); h.className = 'kt-hello'; h.textContent = hello; b.appendChild(h); }
     game.appendChild(b); state.bootEl = b;
     // la LED s'allume en même temps que l'écran
     const led = state.frameEl?.querySelector('.kt-led'); led?.classList.remove('on');
@@ -186,8 +187,8 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
   const colorId = () => { try { const c = localStorage.getItem(COLOR_KEY); return COLORS[c] ? c : 'olive'; } catch (e) { return 'olive'; } };
   function applyColor() {
     const f = state?.frameEl; if (!f) return;
-    const c = COLORS[colorId()];
-    f.style.setProperty('--kt-body', c.body); f.style.setProperty('--kt-body2', c.body2); f.style.setProperty('--kt-ink', c.ink); f.style.setProperty('--kt-bg1', c.bg1); f.style.setProperty('--kt-bg2', c.bg2);
+    const c = COLORS[colorId()], fete = window.KARTOUCH_SEASON?.current();   // V145 : fond aux couleurs de la fête
+    f.style.setProperty('--kt-body', c.body); f.style.setProperty('--kt-body2', c.body2); f.style.setProperty('--kt-ink', c.ink); f.style.setProperty('--kt-bg1', fete ? fete.bg1 : c.bg1); f.style.setProperty('--kt-bg2', fete ? fete.bg2 : c.bg2);
     f.dataset.color = colorId();
   }
   function cycleColor() {
@@ -298,5 +299,5 @@ body:has(#padMenu.open) #ktFrame .kt-led.on{animation:ktLedPause 1.4s ease-in-ou
   }
   window.KARTOUCH_SOUND = { rewire, set: setSound, get profile() { return soundProfile; }, describe: ctx => ctx && ctx.__ktWired };
 
-  window.KARTOUCH_FRAME = { cycleColor, colors: COLOR_ORDER, get color() { return colorId(); }, pressed: () => [...pressed()], start, stop, toggle, place, familyFor, systemFor, layout, enabled: wanted, get current() { return state && { family: state.family, system: state.system }; } };
+  window.KARTOUCH_FRAME = { recolor: applyColor, cycleColor, colors: COLOR_ORDER, get color() { return colorId(); }, pressed: () => [...pressed()], start, stop, toggle, place, familyFor, systemFor, layout, enabled: wanted, get current() { return state && { family: state.family, system: state.system }; } };
 })();

@@ -171,3 +171,33 @@ html .feature-box *:not(button):not(input):not(select):not(textarea):not(button 
 html .feature-box small,html .feature-box .friend-small{color:var(--ink-2)!important}
 html #simpleGameBar{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
 html #game:after{display:none!important}
+
+/* V142 — bulles de discussion lisibles : message reçu = écran sombre / texte clair ; mon message = vert LCD / texte foncé */
+html .chat-bubble,html .chat-bubble *{color:var(--lcd)!important}
+html .chat-bubble{background:var(--ink)!important;border-radius:4px 12px 12px 12px!important;border:2px solid var(--ink)!important;font-family:'Atkinson Hyperlegible',system-ui,sans-serif!important}
+html .chat-msg.mine .chat-bubble{background:var(--lcd-3)!important;border-color:var(--ink-2)!important;border-radius:12px 4px 12px 12px!important}
+html .chat-msg.mine .chat-bubble,html .chat-msg.mine .chat-bubble *{color:var(--ink)!important}
+html .chat-list{border-color:var(--lcd-4)!important}
+
+/* V143 — cases à cocher du compte et bulles de notification lisibles */
+html .friends-me label,html .feature-box label.friend-small{background:transparent!important;border-color:var(--lcd-4)!important;color:var(--ink)!important;box-shadow:none!important}
+html .inbox-toast{background:var(--ink)!important;color:var(--lcd)!important;border:2px solid var(--lcd-3)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html .inbox-toast b{color:#ffd45a!important}
+html .inbox-toast button{background:var(--lcd)!important;color:var(--ink)!important;border:0!important;border-radius:3px!important;font-family:var(--px)!important;padding:5px 10px!important;margin-top:6px}
+html .friend-wizz{font-family:var(--px)!important}
+
+/* V144 — bouton et guide « Copier mes cartouches » */
+html .sh-dump{background:transparent!important;color:var(--ink)!important;border:3px solid var(--ink)!important;border-radius:6px!important;font-family:var(--px)!important;padding:10px 16px!important;margin-left:10px;cursor:pointer}
+html .sh-empty .sh-dump{margin:12px 0 0}
+html .sh-dump:hover,html .sh-dump:focus-visible{background:var(--ink)!important;color:var(--lcd)!important}
+html .dump-guide h3{margin:18px 0 6px}
+html .dump-list{margin:0;padding-left:22px}
+html .dump-list li{margin:4px 0}
+html .dump-soon{background:var(--ink);color:var(--lcd)!important;padding:10px 12px;border-radius:6px}
+html .dump-soon b{color:var(--lcd)!important}
+html #dumpModal .dump-guide{font-size:15px!important;color:var(--ink)!important}
+html #dumpModal .dump-guide li,html #dumpModal .dump-guide p{font-size:15px!important}
+html #dumpModal .dump-soon,html #dumpModal .dump-soon *{color:var(--lcd)!important}
+html #dumpModal .dump-guide .friend-small{font-size:13px!important}
+html .sh-gameshead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}html .sh-gameshead h2{margin-right:auto}html .sh-gameshead .sh-dump{margin:0;padding:6px 12px!important;font-size:13px!important}
+html #dumpModal .dump-guide h3{font-size:18px!important}

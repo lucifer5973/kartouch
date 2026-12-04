@@ -39,8 +39,15 @@ module.exports = async (ok, skip) => {
     const codeK = await register(K, 'Kevin', 'kevin@test.fr');
     ok(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codeA) && codeA !== codeK, 'amis (interface) : compte en ligne créé, code ami affiché (V102)', codeA + ' / ' + codeK);
 
-    await K.fill('#fCode', codeA); await K.click('#fAdd button');
+    // V142 — la liste se rafraîchit pendant qu'on tape le code : le début du code ne doit pas s'effacer.
+    await K.click('#fCode'); await K.keyboard.type(codeA.slice(0, 5));
+    await K.evaluate(() => JARVIS_FRIENDS.refreshLists().then(() => JARVIS_FRIENDS.render()));
+    await K.keyboard.type(codeA.slice(5));
+    const typed = await K.evaluate(() => ({ v: document.getElementById('fCode').value, focus: document.activeElement?.id }));
+    ok(typed.v === codeA && typed.focus === 'fCode', 'amis (interface) : le code ami tapé reste en place quand la liste se rafraîchit (V142)', JSON.stringify(typed));
+    await K.click('#fAdd button');
     await K.waitForFunction(() => /Demande envoyée/.test(document.getElementById('friendsBody').textContent), null, { timeout: 10000 });
+    ok(await K.evaluate(() => document.getElementById('fCode').value === ''), 'amis (interface) : le champ se vide une fois la demande envoyée');
     await A.evaluate(() => JARVIS_FRIENDS.refreshLists());
     const badge = await A.textContent('#friendsBtn');
     await A.click('[data-accept]');

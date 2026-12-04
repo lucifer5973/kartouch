@@ -186,6 +186,57 @@
       updateBadge(); if (!chatWith) render();
     } catch (e) {}
   }
+  // ---------- V143 : Wizz ----------
+  async function sendWizz(id, pseudo){
+    try {
+      const r = await rpc('send_wizz', { p_to: id });
+      if (r === 'sent') { shake(document.querySelector('#friendsModal.open .feature-box, #friendsModal.open > div') , true); return `⚡ Wizz envoyé à <b>${esc(pseudo)}</b> !`; }
+      return { slow_down: '⏳ Un Wizz à la fois : attends quelques secondes avant d’en renvoyer un.', blocked: '🚫 Impossible : un de vous deux a bloqué l’autre.', not_friend: 'ℹ Vous n’êtes plus amis.' }[r] || String(r);
+    } catch (e) { return '❌ ' + esc(e.message); }
+  }
+  const WIZZ_CSS = `@keyframes ktWizz{0%,100%{transform:translate(0,0)}10%{transform:translate(-9px,4px)}20%{transform:translate(8px,-5px)}30%{transform:translate(-7px,-4px)}40%{transform:translate(9px,5px)}50%{transform:translate(-6px,3px)}60%{transform:translate(7px,-3px)}70%{transform:translate(-5px,4px)}80%{transform:translate(4px,-2px)}90%{transform:translate(-2px,1px)}}
+.kt-wizz{animation:ktWizz .7s linear}.kt-wizz-soft{animation:ktWizz .45s linear}
+@media (prefers-reduced-motion:reduce){.kt-wizz,.kt-wizz-soft{animation:none;outline:4px solid #ffd45a;outline-offset:-4px}}
+`;
+  { const st = document.createElement('style'); st.id = 'ktQrCss'; st.textContent = '.friend-qr{width:min(220px,70vw);margin:8px 0 4px;border-radius:6px;overflow:hidden;border:3px solid currentColor}.friend-qr svg{display:block;width:100%;height:auto}'; (document.head || document.documentElement).appendChild(st); }
+  function shake(el, soft){
+    if (!el) return;
+    if (!$f('ktWizzCss')) { const st = document.createElement('style'); st.id = 'ktWizzCss'; st.textContent = WIZZ_CSS; document.head.appendChild(st); }
+    const c = soft ? 'kt-wizz-soft' : 'kt-wizz';
+    el.classList.remove(c); void el.offsetWidth; el.classList.add(c);
+    setTimeout(() => el.classList.remove(c), 800);
+  }
+  // Petit bourdonnement original (synthétisé, aucun son d'un autre logiciel).
+  function buzz(){
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = buzz.ctx || (buzz.ctx = new AC()); if (ctx.state === 'suspended') ctx.resume();
+      const t = ctx.currentTime, o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(95, t + 0.55);
+      lfo.type = 'square'; lfo.frequency.value = 24; lg.gain.value = 0.5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      lfo.connect(lg).connect(g.gain); o.connect(g).connect(ctx.destination);
+      o.start(t); lfo.start(t); o.stop(t + 0.62); lfo.stop(t + 0.62);
+    } catch (e) {}
+  }
+  const wizzOff = () => { try { return localStorage.getItem('kartouchWizzOff') === '1'; } catch (e) { return false; } };
+  function receiveWizz(w){
+    if (wizzOff()) return;
+    shake(document.fullscreenElement || document.body);
+    buzz();
+    toast(`⚡ <b>${esc(w.from_pseudo)}</b> t’a envoyé un Wizz ! <button type="button" data-wizz-reply="${esc(w.from_id)}" data-name="${esc(w.from_pseudo)}">💬 Répondre</button>`);
+    if (chatWith && chatWith.id === w.from_id) { chatNote = `⚡ <b>${esc(w.from_pseudo)}</b> t’a envoyé un Wizz !`; renderChat($f('friendsBody')); }
+  }
+  async function pollWizz(){
+    if (!enabled() || !session || !me) return;
+    try { for (const w of (await rpc('my_wizz')) || []) receiveWizz(w); } catch (e) {}
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-wizz-reply]'); if (!b) return;
+    $f('friendsModal')?.classList.add('open'); openChat(b.dataset.wizzReply, b.dataset.name);
+    b.closest('.inbox-toast')?.remove();
+  });
+
   async function pollReactions(){
     if (!enabled() || !session || !me) return;
     try { for (const r of (await rpc('my_reactions')) || []) toast(`${r.emoji} <b>${esc(r.from_pseudo)}</b> t’envoie une réaction`); } catch (e) {}
@@ -212,7 +263,40 @@
     if (m < 60) return `vu il y a ${Math.max(m, 1)} min`; const h = Math.round(m / 60); if (h < 48) return `vu il y a ${h} h`;
     return 'vu le ' + new Date(ts).toLocaleDateString('fr-FR');
   };
+  // V142 — la liste d'amis se rafraîchit toute seule (toutes les 20 s, et juste après l'ouverture) : on garde
+  // ce que le joueur est en train d'écrire (code ami, e-mail, pseudo) au lieu de vider le champ.
+  const KEEP = ['fCode', 'fEmail', 'fPass', 'fPseudo', 'fPseudo2'];
+  let linkCode = '';
+  let clearCode = false, pendingCode = '', showQr = false;
+  // V143 — lien du QR code : une page du site Kartouch qui montre le code et propose « Ouvrir dans Kartouch ».
+  const FRIEND_LINK = 'https://lucifer5973.github.io/kartouch/www/ami.html#';
+  const CODE_RE = /^[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+  const cleanCode = c => { const t = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return t.length === 8 ? t.slice(0, 4) + '-' + t.slice(4) : ''; };
   function render(){
+    const kept = {}, act = document.activeElement, focusId = act && KEEP.includes(act.id) ? act.id : null;
+    const sel = focusId ? [act.selectionStart, act.selectionEnd] : null;
+    KEEP.forEach(id => { const el = $f(id); if (el && el.value) kept[id] = el.value; });
+    if (clearCode) { delete kept.fCode; clearCode = false; }
+    drawPanel();
+    KEEP.forEach(id => { const el = $f(id); if (el && kept[id] && !el.value) el.value = kept[id]; });
+    if (focusId) { const el = $f(focusId); if (el) { el.focus(); try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+    if (pendingCode && $f('fCode')) { $f('fCode').value = pendingCode; pendingCode = ''; $f('fCode').focus(); }
+  }
+  // V143 — code ami reçu par QR code (lien com.kartouch.arcade://ami?code=…) : fenêtre Amis ouverte, code déjà rempli.
+  function receiveFriendCode(raw){
+    const code = cleanCode(raw); if (!CODE_RE.test(code)) return false;
+    pendingCode = code;
+    note = session && me ? `📷 Code ami reçu : <b>${esc(code)}</b>. Appuie sur « Envoyer la demande ».` : `📷 Code ami reçu : <b>${esc(code)}</b>. Connecte-toi d’abord, il sera rempli tout seul.`;
+    $f('friendsModal')?.classList.add('open'); chatWith = null; render();
+    return true;
+  }
+  function handleAppLink(url){
+    const u = String(url || '');
+    const m = /^com\.kartouch\.arcade:\/\/ami\b.*?[?&#]code=([A-Za-z0-9-]{8,9})/i.exec(u);
+    if (m) return receiveFriendCode(m[1]);
+    return oauthFinish(u);
+  }
+  function drawPanel(){
     const body = $f('friendsBody'); if (!body) return;
     if (!enabled()) {
       body.innerHTML = `<div class="feature-card"><h3>👥 BIENTÔT DISPONIBLE</h3><p>La liste d’amis en ligne arrive dans une prochaine version de Kartouch : ajoute tes amis avec leur code, vois qui est en ligne et à quoi il joue.</p></div>`;
@@ -261,18 +345,23 @@
     body.innerHTML = `<div class="feature-card friends-me">
         <div><div class="friend-small">CONNECTÉ EN TANT QUE</div><h3 style="margin:2px 0">${esc(me.pseudo)}</h3></div>
         <div class="friend-code-box"><div class="friend-small">MON CODE AMI</div><div class="friend-code" id="fMyCode">${esc(me.friend_code)}</div>
-        <button type="button" id="fCopy">📋 COPIER</button></div>
+        <button type="button" id="fCopy">📋 COPIER</button> <button type="button" id="fQr" aria-expanded="${showQr}">📱 QR CODE</button>
+        ${showQr && window.KartouchQR ? `<div class="friend-qr" id="fQrBox">${KartouchQR.svg(FRIEND_LINK + me.friend_code, { label: 'QR code de mon code ami', dark: '#1f2616', light: '#e9efcf' })}</div>
+          <p class="friend-small">Ton ami scanne ce QR code avec l’appareil photo de son téléphone : Kartouch s’ouvre avec ton code déjà rempli.</p>` : ''}</div>
         <label class="friend-small"><input type="checkbox" id="fShow" ${me.show_playing ? 'checked' : ''}> Montrer à mes amis à quoi je joue</label>
+        <label class="friend-small"><input type="checkbox" id="fWizzOn" ${wizzOff() ? '' : 'checked'}> Recevoir les Wizz (l’écran tremble avec un petit son)</label>
         <div id="fVoiceSlot"></div></div>
       <div class="feature-card"><h3>➕ AJOUTER UN AMI</h3><form id="fAdd" class="feature-toolbar"><input id="fCode" placeholder="Son code ami, ex. K7QM-3XPA" maxlength="12" autocomplete="off"><button type="submit">ENVOYER LA DEMANDE</button></form>${msg}</div>
       ${received.length ? `<div class="feature-card"><h3>📨 DEMANDES REÇUES</h3>${received.map(r => `<div class="friend-row"><b>${esc(r.pseudo)}</b><span></span><span class="friend-actions"><button type="button" data-accept="${esc(r.id)}">✔ ACCEPTER</button><button type="button" data-refuse="${esc(r.id)}">✕</button></span></div>`).join('')}</div>` : ''}
       <div class="feature-card"><h3>👥 MES AMIS (${friends.length})</h3>${friends.length ? friends.map(fr => `<div class="friend-row">
           <span class="friend-dot ${fr.online ? 'on' : ''}"></span><div><b>${esc(fr.pseudo)}</b><div class="friend-small">${fr.online ? (fr.playing ? `🎮 joue à <b>${esc(fr.playing)}</b>${fr.playing_system ? ' · ' + esc(fr.playing_system) : ''}` : 'En ligne') : esc(ago(fr.last_seen))}</div></div>
-          <span class="friend-actions"><span class="friend-call-slot" data-id="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" data-voice="${fr.voice ? 1 : 0}" data-online="${fr.online ? 1 : 0}"></span><button type="button" class="friend-chat" data-chat="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" title="Discuter">💬${unread[fr.id] ? ` <b>${unread[fr.id]}</b>` : ''}</button>${EMOJIS.map(e => `<button type="button" class="friend-emoji" data-react="${esc(fr.id)}" data-emoji="${e}" title="Envoyer ${e}">${e}</button>`).join('')}<button type="button" data-remove="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" title="Retirer de mes amis">✕</button></span></div>`).join('')
+          <span class="friend-actions"><span class="friend-call-slot" data-id="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" data-voice="${fr.voice ? 1 : 0}" data-online="${fr.online ? 1 : 0}"></span><button type="button" class="friend-chat" data-chat="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" title="Discuter">💬${unread[fr.id] ? ` <b>${unread[fr.id]}</b>` : ''}</button><button type="button" class="friend-wizz" data-wizz="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" title="Envoyer un Wizz à ${esc(fr.pseudo)}">⚡ Wizz</button>${EMOJIS.map(e => `<button type="button" class="friend-emoji" data-react="${esc(fr.id)}" data-emoji="${e}" title="Envoyer ${e}">${e}</button>`).join('')}<button type="button" data-remove="${esc(fr.id)}" data-name="${esc(fr.pseudo)}" title="Retirer de mes amis">✕</button></span></div>`).join('')
         : '<p class="friend-small">Pas encore d’amis. Donne-leur ton code ami, ou entre le leur au-dessus.</p>'}
         ${sent.length ? `<p class="friend-small" style="margin-top:10px">En attente de réponse : ${sent.map(r => `${esc(r.pseudo)} <a href="#" data-cancel="${esc(r.id)}">(annuler)</a>`).join(', ')}</p>` : ''}</div>
       ${blocks.length ? `<div class="feature-card"><h3>🚫 JOUEURS BLOQUÉS</h3>${blocks.map(x => `<div class="friend-row"><span></span><b>${esc(x.pseudo)}</b><span class="friend-actions"><button type="button" data-unblock="${esc(x.id)}">DÉBLOQUER</button></span></div>`).join('')}</div>` : ''}
       <div class="feature-toolbar"><button type="button" id="fLogout">SE DÉCONNECTER</button><button type="button" id="fDelete" class="danger">SUPPRIMER MON COMPTE EN LIGNE</button></div>`;
+    $f('fWizzOn').onchange = e => { try { localStorage.setItem('kartouchWizzOff', e.target.checked ? '0' : '1'); } catch (err) {} };
+    $f('fQr').onclick = () => { showQr = !showQr; render(); };
     $f('fCopy').onclick = async () => { try { await navigator.clipboard.writeText(me.friend_code); note = '📋 Code copié : envoie-le à ton ami.'; } catch (e) { note = 'Ton code : ' + esc(me.friend_code); } render(); };
     $f('fShow').onchange = async e => { try { await rpc('set_show_playing', { p_show: e.target.checked }); me.show_playing = e.target.checked; } catch (err) { note = '❌ ' + esc(err.message); render(); } };
     $f('fAdd').onsubmit = async e => {
@@ -281,6 +370,7 @@
         const r = await rpc('send_friend_request', { p_code: code });
         note = { sent: '✅ Demande envoyée : ton ami doit l’accepter dans son Kartouch.', accepted: '🎉 Vous êtes maintenant amis !', already: 'ℹ Déjà ami, ou demande déjà envoyée.',
           self: 'ℹ C’est ton propre code.', not_found: '❌ Aucun joueur avec ce code : vérifie-le.', limit: '❌ Trop de demandes en attente : attends des réponses.' }[r] || String(r);
+        if (r === 'sent' || r === 'accepted' || r === 'already') clearCode = true;
       } catch (err) { note = '❌ ' + esc(err.message); }
       await refreshLists(); render();
     };
@@ -299,6 +389,7 @@
       await refreshLists(); render();
     });
     body.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => openChat(b.dataset.chat, b.dataset.name));
+    body.querySelectorAll('[data-wizz]').forEach(b => b.onclick = async () => { note = await sendWizz(b.dataset.wizz, b.dataset.name); render(); });
     body.querySelectorAll('[data-unblock]').forEach(b => b.onclick = async () => { try { await rpc('unblock_user', { p_other: b.dataset.unblock }); note = 'Joueur débloqué. Il faudra vous ajouter à nouveau comme amis.'; } catch (err) { note = '❌ ' + esc(err.message); } await refreshLists(); render(); });
     $f('fLogout').onclick = () => { note = ''; logout(); };
     for (const fn of renderHooks) { try { fn(body, me); } catch (e) {} }
@@ -350,12 +441,13 @@
         <p class="friend-small">🔒 Ne donne jamais ton adresse, ton téléphone ou tes mots de passe. Un message bizarre ? ⚠ signale-le.</p>
         <div class="chat-list" id="cList">${conv.length ? conv.map(bubble).join('') : '<p class="friend-small">Aucun message pour l’instant. Dis bonjour 👋</p>'}</div>
         ${pickGame ? `<form id="cGameForm" class="feature-toolbar">${games.length ? `<select id="cGame">${games.map((g, k) => `<option value="${k}">${esc(g.name)}${g.system ? ' · ' + esc(g.system) : ''}</option>`).join('')}</select><button type="submit">🎮 RECOMMANDER</button>` : '<span class="friend-small">Ta bibliothèque est vide : lance d’abord un jeu dans Kartouch.</span>'}<button type="button" id="cGameCancel">✕</button></form>` : ''}
-        <form id="cForm" class="chat-form"><input id="fMsg" maxlength="500" autocomplete="off" placeholder="Écris un message…"><button type="submit">ENVOYER</button><button type="button" id="cPick" title="Recommander un jeu de ta bibliothèque">🎮</button></form>
+        <form id="cForm" class="chat-form"><input id="fMsg" maxlength="500" autocomplete="off" placeholder="Écris un message…"><button type="submit">ENVOYER</button><button type="button" id="cPick" title="Recommander un jeu de ta bibliothèque">🎮</button><button type="button" id="cWizz" class="friend-wizz" title="Envoyer un Wizz">⚡ Wizz</button></form>
         ${chatNote ? `<p class="friend-note">${chatNote}</p>` : ''}</div>`;
     const list = $f('cList'); if (list) list.scrollTop = list.scrollHeight;
     if ($f('fMsg')) { $f('fMsg').value = typed; }
     $f('cBack').onclick = closeChat;
     $f('cPick').onclick = () => { pickGame = !pickGame; renderChat(body); };
+    $f('cWizz').onclick = async () => { chatNote = await sendWizz(chatWith.id, chatWith.pseudo); renderChat($f('friendsBody')); };
     if ($f('cGameCancel')) $f('cGameCancel').onclick = () => { pickGame = false; renderChat(body); };
     if ($f('cGameForm')) $f('cGameForm').onsubmit = async e => {
       e.preventDefault(); const g = games[Number($f('cGame')?.value)]; if (!g) return;
@@ -415,15 +507,17 @@
     }
     // Android : retour par le lien com.kartouch.arcade://auth
     if (enabled() && isAndroidApp() && launcher()) {
-      try { launcher().addListener('authUrl', d => { if (d?.url) oauthFinish(d.url); }); } catch (e) {}
-      try { const r = await launcher().getLaunchAuthUrl(); if (r?.url && await oauthFinish(r.url)) return; } catch (e) {}
+      try { launcher().addListener('authUrl', d => { if (d?.url) handleAppLink(d.url); }); } catch (e) {}
+      try { const r = await launcher().getLaunchAuthUrl(); if (r?.url && /:\/\/ami\b/i.test(r.url)) { linkCode = r.url; } else if (r?.url && await oauthFinish(r.url)) return; } catch (e) {}
     }
     if (enabled() && session) { try { await loadProfile(null); await heartbeat(); await refreshLists(); } catch (e) { if (/reconnecte-toi/.test(e.message)) { saveSession(null); me = null; } } render(); }
+    if (linkCode) { handleAppLink(linkCode); linkCode = ''; }
   }
   setInterval(heartbeat, 60000);
+  setInterval(pollWizz, 8000);
   setInterval(() => { if (chatWith && $f('friendsModal')?.classList.contains('open') && !document.activeElement?.closest?.('#cGameForm')) loadChat(); }, 6000);
   setInterval(() => { if ($f('friendsModal')?.classList.contains('open')) refreshLists(); }, 20000);
   setInterval(() => { if (!$f('friendsModal')?.classList.contains('open')) refreshLists(); pollReactions(); }, 45000);
-  window.JARVIS_FRIENDS = { oauthUrl, oauthFinish, start, render, heartbeat, refreshLists, pollReactions, openChat, loadChat, rpc, signedIn: () => enabled() && !!session, onRender: fn => renderHooks.push(fn), blockUser: async id => { await rpc('block_user', { p_other: id }); await refreshLists(); }, toast, setNote: t => { note = t; }, enabled, isIn: () => !!(session && me), state: () => ({ session: !!session, me, friends, requests, unread, chatWith, conv }) };
+  window.JARVIS_FRIENDS = { pollWizz, sendWizz, receiveWizz, receiveFriendCode, handleAppLink, friendLink: c => FRIEND_LINK + c, oauthUrl, oauthFinish, start, render, heartbeat, refreshLists, pollReactions, openChat, loadChat, rpc, signedIn: () => enabled() && !!session, onRender: fn => renderHooks.push(fn), blockUser: async id => { await rpc('block_user', { p_other: id }); await refreshLists(); }, toast, setNote: t => { note = t; }, enabled, isIn: () => !!(session && me), state: () => ({ session: !!session, me, friends, requests, unread, chatWith, conv }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

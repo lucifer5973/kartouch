@@ -134,9 +134,10 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
       + (list.some(g => g.favorite) ? `<button data-sh-filter="fav" class="${filter === 'fav' ? 'on' : ''}">${esc(t('favorites'))}</button>` : '')
       + systems.map(s => `<button data-sh-filter="${esc(s)}" class="${filter === s ? 'on' : ''}">${esc(s)}</button>`).join('') + '</div>' : '';
     const grid = list.length ? `<div class="sh-grid">${shown.map(g => `<button class="sh-card" data-sh-play="${esc(g.id)}" title="${esc(g.name)}">${cover(g)}<b>${g.favorite ? '★ ' : ''}${esc(g.name.replace(/\.[^.]+$/, ''))}</b><small>${esc(short(g.system))} · ${g.lastPlayed ? esc(t('play_time', { time: fmtTime(g.totalTime) })) : esc(t('never_played'))}</small></button>`).join('')}</div>`
-      : `<div class="sh-empty"><h3 style="margin-top:0">${esc(t('empty_title'))}</h3><p>${esc(t('empty_text'))}</p></div>`;
-    host.innerHTML = `<div class="sh-top"><button class="sh-add" id="shAdd">${esc(t('add_game'))}</button>${cont}</div><h2>${esc(t('my_games'))}</h2>${chips}${grid}`;
+      : `<div class="sh-empty"><h3 style="margin-top:0">${esc(t('empty_title'))}</h3><p>${esc(t('empty_text'))}</p><button type="button" class="sh-dump" data-sh-dump>${esc(t('dump_btn'))}</button></div>`;
+    host.innerHTML = `<div class="sh-top"><button class="sh-add" id="shAdd">${esc(t('add_game'))}</button>${cont}</div><div class="sh-gameshead"><h2>${esc(t('my_games'))}</h2>${list.length ? `<button type="button" class="sh-dump" data-sh-dump>${esc(t('dump_btn'))}</button>` : ''}</div>${chips}${grid}`;
     $('shAdd').onclick = () => $('rom')?.click();
+    host.querySelectorAll('[data-sh-dump]').forEach(b => b.onclick = () => window.KARTOUCH_DUMP?.open());
     host.querySelectorAll('[data-sh-play]').forEach(b => b.onclick = () => play(b.dataset.shPlay));
     const c = $('shContinue'); if (c) c.onclick = () => resume(c.dataset.shResume);
     const ca = $('shContinueAdd'); if (ca) ca.onclick = () => $('rom')?.click();
@@ -191,6 +192,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
       <div class="row"><label for="ssLang" style="font-weight:700">${esc(t('language'))}</label><select id="ssLang">${Object.entries(L).map(([k, v]) => `<option value="${k}" ${window.KT && KT.lang === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="grid">${item('controller', 'controllerBtn')}${item('graphics', 'graphicsBtn')}${item('account_friends', 'friendsBtn')}${item('library', 'libraryBtn')}${item('setup', 'homeSetup')}</div>
       <div id="ssCloud">${window.KARTOUCH_CLOUD ? KARTOUCH_CLOUD.settingsRow() : ''}${window.KARTOUCH_ERRORS ? KARTOUCH_ERRORS.settingsRow() : ''}</div>
+      ${window.KARTOUCH_SEASON ? KARTOUCH_SEASON.settingsRow() : ''}
       <div id="ssConsole"></div>
       <small><a href="confidentialite.html" target="_blank" rel="noopener" style="color:#8fe9ff">${t('privacy')}</a> · <a href="#" id="ssLicences" style="color:#8fe9ff">${t('licences')}</a></small>
       <div class="grid" style="margin-top:10px;grid-template-columns:1fr"><button type="button" id="ssAdvanced">${esc(t(isSimple() ? 'advanced' : 'simple'))}</button></div>
@@ -200,7 +202,7 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
     $('ssLang').onchange = e => window.KT?.setLang(e.target.value);
     m.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { m.classList.remove('open'); $(b.dataset.ss)?.click(); });
     $('ssAdvanced').onclick = () => { m.classList.remove('open'); setSimple(!isSimple()); };
-    consoleSection(); window.KARTOUCH_CLOUD?.bindSettings(); const li = $('ssLicences'); if (li) li.onclick = e => { e.preventDefault(); m.classList.remove('open'); openFeature('licencesModal'); }; window.KARTOUCH_ERRORS?.bindSettings();
+    consoleSection(); window.KARTOUCH_SEASON?.bindSettings(); window.KARTOUCH_CLOUD?.bindSettings(); const li = $('ssLicences'); if (li) li.onclick = e => { e.preventDefault(); m.classList.remove('open'); openFeature('licencesModal'); }; window.KARTOUCH_ERRORS?.bindSettings();
   }
 
   // V118 — mode console (PC) : démarrage avec Windows, plein écran, raccourci, mises à jour automatiques.

@@ -98,6 +98,7 @@ const authFilter = `
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.kartouch.arcade" android:host="auth" />
+                <data android:scheme="com.kartouch.arcade" android:host="ami" />
             </intent-filter>
             <!-- /Kartouch auth -->`;
 {

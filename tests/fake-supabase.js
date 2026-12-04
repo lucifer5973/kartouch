@@ -5,7 +5,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const SETOF = new Set(['my_friends', 'my_requests', 'my_reactions', 'my_conversation', 'my_unread', 'my_blocks', 'my_incoming_call', 'get_signals', 'my_resume_points', 'get_resume_point']);
+const SETOF = new Set(['my_friends', 'my_requests', 'my_reactions', 'my_conversation', 'my_unread', 'my_blocks', 'my_incoming_call', 'get_signals', 'my_resume_points', 'get_resume_point', 'my_wizz']);
 const ARG_TYPES = { p_played_at: 'timestamptz', p_pseudo: 'text', p_playing: 'text', p_system: 'text', p_show: 'boolean', p_code: 'text', p_requester: 'uuid', p_accept: 'boolean', p_other: 'uuid', p_to: 'uuid', p_emoji: 'text', p_body: 'text', p_with: 'uuid', p_limit: 'int', p_name: 'text', p_message: 'bigint', p_reason: 'text', p_on: 'boolean', p_call: 'uuid', p_kind: 'text', p_payload: 'jsonb', p_after: 'bigint' };
 const lit = v => v === null || v === undefined ? 'NULL' : `'${(typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/'/g, "''")}'`;
 

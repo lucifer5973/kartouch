@@ -82,6 +82,7 @@
     ago_h:        { fr: 'il y a {n} h', en: '{n} h ago', es: 'hace {n} h', de: 'vor {n} Std.', it: '{n} h fa', pt: 'há {n} h' },
     // V128 — en-tête et messages encore en français dans les autres langues
     privacy:      { fr: '🔒 Politique de confidentialité', en: '🔒 Privacy policy', es: '🔒 Política de privacidad', de: '🔒 Datenschutzerklärung', it: '🔒 Informativa sulla privacy', pt: '🔒 Política de privacidade' },
+    dump_btn:     { fr: '💾 Copier mes cartouches', en: '💾 Copy my cartridges', es: '💾 Copiar mis cartuchos', de: '💾 Meine Module kopieren', it: '💾 Copia le mie cartucce', pt: '💾 Copiar os meus cartuchos' },
     licences:     { fr: '📜 Licences et code source', en: '📜 Licences and source code', es: '📜 Licencias y código fuente', de: '📜 Lizenzen und Quellcode', it: '📜 Licenze e codice sorgente', pt: '📜 Licenças e código-fonte' },
     frame:        { fr: '🖼 Cadre', en: '🖼 Frame', es: '🖼 Marco', de: '🖼 Rahmen', it: '🖼 Cornice', pt: '🖼 Moldura' },
     frame_color:  { fr: '🎨 Coloris', en: '🎨 Colour', es: '🎨 Color', de: '🎨 Farbe', it: '🎨 Colore', pt: '🎨 Cor' },

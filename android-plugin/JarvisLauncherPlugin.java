@@ -483,7 +483,8 @@ public class JarvisLauncherPlugin extends Plugin {
     private static final String AUTH_HOST = "auth";
 
     private static boolean isAuthUri(Uri u) {
-        return u != null && AUTH_SCHEME.equals(u.getScheme()) && AUTH_HOST.equals(u.getHost());
+        // V143 — aussi com.kartouch.arcade://ami?code=… (code ami reçu par QR code)
+        return u != null && AUTH_SCHEME.equals(u.getScheme()) && (AUTH_HOST.equals(u.getHost()) || "ami".equals(u.getHost()));
     }
 
     /** Ouvre l'adresse de connexion (uniquement le serveur Supabase de Kartouch, en https) dans le navigateur. */

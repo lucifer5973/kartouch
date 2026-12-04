@@ -585,6 +585,47 @@ begin
   return true;
 end $$;
 
+-- ---------- V143 : Wizz (comme sur MSN) ----------
+-- Un « Wizz » fait trembler la fenêtre de l'ami avec un petit son. Seulement entre amis non bloqués,
+-- au plus un Wizz toutes les 15 secondes vers le même ami, et 30 par heure : impossible d'inonder quelqu'un.
+create table if not exists public.wizz (
+  id         bigserial primary key,
+  sender     uuid not null references public.profiles(id) on delete cascade,
+  receiver   uuid not null references public.profiles(id) on delete cascade,
+  seen       boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists wizz_receiver on public.wizz (receiver, seen);
+alter table public.wizz enable row level security;
+revoke all on public.wizz from anon, authenticated;
+
+create or replace function public.send_wizz(p_to uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare me uuid := public._me(); why text;
+begin
+  why := public._can_talk(me, p_to); if why is not null then return why; end if;
+  if exists (select 1 from public.wizz where sender = me and receiver = p_to and created_at > now() - interval '15 seconds') then return 'slow_down'; end if;
+  if (select count(*) from public.wizz where sender = me and created_at > now() - interval '1 hour') >= 30 then return 'slow_down'; end if;
+  delete from public.wizz where created_at < now() - interval '1 day';
+  insert into public.wizz (sender, receiver) values (me, p_to);
+  return 'sent';
+end $$;
+
+-- Wizz reçus pas encore vus (marqués vus en les lisant). Ceux de plus de 2 minutes sont marqués vus
+-- sans être rendus : on ne fait pas trembler l'écran pour un Wizz envoyé pendant qu'on était absent.
+create or replace function public.my_wizz()
+returns table (id bigint, from_id uuid, from_pseudo text, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+declare me uuid := public._me();
+begin
+  return query
+    with w as (update public.wizz set seen = true where receiver = me and not seen returning wizz.id, wizz.sender, wizz.created_at)
+    select w.id, w.sender, p.pseudo, w.created_at from w join public.profiles p on p.id = w.sender
+     where w.created_at > now() - interval '2 minutes'
+       and not exists (select 1 from public.blocks b where (b.blocker = me and b.blocked = w.sender) or (b.blocker = w.sender and b.blocked = me))
+     order by w.created_at;
+end $$;
+
 -- ---------- droits ----------
 revoke all on function public._me(), public._are_friends(uuid, uuid), public._new_code(), public._message_problem(text), public._can_talk(uuid, uuid), public._rate_ok(uuid), public._expire_calls() from public, anon, authenticated;
 revoke all on function public.ensure_profile(text), public.heartbeat(text, text), public.set_show_playing(boolean),
@@ -594,7 +635,8 @@ revoke all on function public.ensure_profile(text), public.heartbeat(text, text)
   public.block_user(uuid), public.unblock_user(uuid), public.my_blocks(), public.report_message(bigint, text),
   public.set_voice(boolean), public.start_call(uuid), public.my_incoming_call(), public.answer_call(uuid, boolean), public.end_call(uuid),
   public.call_state(uuid), public.send_signal(uuid, text, jsonb), public.get_signals(uuid, bigint),
-  public.put_resume_point(text, text, text, text, text, text, text, text, timestamptz), public.my_resume_points(), public.get_resume_point(text), public.delete_resume_point(text)
+  public.put_resume_point(text, text, text, text, text, text, text, text, timestamptz), public.my_resume_points(), public.get_resume_point(text), public.delete_resume_point(text),
+  public.send_wizz(uuid), public.my_wizz()
   from public, anon;
 grant execute on function public.ensure_profile(text), public.heartbeat(text, text), public.set_show_playing(boolean),
   public.send_friend_request(text), public.respond_friend_request(uuid, boolean), public.remove_friend(uuid),
@@ -603,7 +645,8 @@ grant execute on function public.ensure_profile(text), public.heartbeat(text, te
   public.block_user(uuid), public.unblock_user(uuid), public.my_blocks(), public.report_message(bigint, text),
   public.set_voice(boolean), public.start_call(uuid), public.my_incoming_call(), public.answer_call(uuid, boolean), public.end_call(uuid),
   public.call_state(uuid), public.send_signal(uuid, text, jsonb), public.get_signals(uuid, bigint),
-  public.put_resume_point(text, text, text, text, text, text, text, text, timestamptz), public.my_resume_points(), public.get_resume_point(text), public.delete_resume_point(text)
+  public.put_resume_point(text, text, text, text, text, text, text, text, timestamptz), public.my_resume_points(), public.get_resume_point(text), public.delete_resume_point(text),
+  public.send_wizz(uuid), public.my_wizz()
   to authenticated;
 revoke all on function public.report_error(text, text, text, text, text, text, text, text, text, text) from public;
 grant execute on function public.report_error(text, text, text, text, text, text, text, text, text, text) to anon, authenticated;

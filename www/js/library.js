@@ -233,7 +233,8 @@ document.addEventListener("DOMContentLoaded",()=>{if(libLoaded||libraryGames.len
     ["LibretroDroid (lecteur Android)","GPL-3.0","https://github.com/Swordfish90/LibretroDroid"],
     ["JSZip","MIT ou GPL-3.0","https://github.com/Stuk/jszip"],
     ["Capacitor","MIT","https://capacitorjs.com"],
-    ["Polices Pixelify Sans et Atkinson Hyperlegible","SIL Open Font License 1.1 (fonts/OFL-*.txt)","https://fonts.google.com"]
+    ["Polices Pixelify Sans et Atkinson Hyperlegible","SIL Open Font License 1.1 (fonts/OFL-*.txt)","https://fonts.google.com"],
+    ["Générateur de QR code (QRCode for JavaScript, Kazuhiko Arase ; qrcode-terminal)","MIT ; Apache-2.0 (js/vendor/LICENSE-qrcode-terminal-Apache-2.0.txt)","https://github.com/gtanner/qrcode-terminal"]
   ];
   // V126 — liens cliquables, texte de la licence dans l'appli, émulateurs PC (téléchargés à part, non inclus).
   const link=u=>/^https?:/.test(u)?`<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="color:#8fe9ff">${escapeHtml(u)}</a>`:escapeHtml(u);
