@@ -135,8 +135,9 @@ body.simple-ui #game.home-mode #simpleGameBar{display:none}
       + systems.map(s => `<button data-sh-filter="${esc(s)}" class="${filter === s ? 'on' : ''}">${esc(s)}</button>`).join('') + '</div>' : '';
     const grid = list.length ? `<div class="sh-grid">${shown.map(g => `<button class="sh-card" data-sh-play="${esc(g.id)}" title="${esc(g.name)}">${cover(g)}<b>${g.favorite ? '★ ' : ''}${esc(g.name.replace(/\.[^.]+$/, ''))}</b><small>${esc(short(g.system))} · ${g.lastPlayed ? esc(t('play_time', { time: fmtTime(g.totalTime) })) : esc(t('never_played'))}</small></button>`).join('')}</div>`
       : `<div class="sh-empty"><h3 style="margin-top:0">${esc(t('empty_title'))}</h3><p>${esc(t('empty_text'))}</p><button type="button" class="sh-dump" data-sh-dump>${esc(t('dump_btn'))}</button></div>`;
-    host.innerHTML = `<div class="sh-top"><button class="sh-add" id="shAdd">${esc(t('add_game'))}</button>${cont}</div><div class="sh-gameshead"><h2>${esc(t('my_games'))}</h2>${list.length ? `<button type="button" class="sh-dump" data-sh-dump>${esc(t('dump_btn'))}</button>` : ''}</div>${chips}${grid}`;
+    host.innerHTML = `<div class="sh-top"><button class="sh-add" id="shAdd">${esc(t('add_game'))}</button>${(typeof IS_ANDROID !== 'undefined' && IS_ANDROID) ? `<button type="button" class="sh-add sh-usb" id="shUsb">${esc(t('usb_btn'))}</button>` : ''}${cont}</div><div class="sh-gameshead"><h2>${esc(t('my_games'))}</h2>${list.length ? `<button type="button" class="sh-dump" data-sh-dump>${esc(t('dump_btn'))}</button>` : ''}</div>${chips}${grid}`;
     $('shAdd').onclick = () => $('rom')?.click();
+    if ($('shUsb')) $('shUsb').onclick = () => window.KARTOUCH_IMPORT?.addFolder();
     host.querySelectorAll('[data-sh-dump]').forEach(b => b.onclick = () => window.KARTOUCH_DUMP?.open());
     host.querySelectorAll('[data-sh-play]').forEach(b => b.onclick = () => play(b.dataset.shPlay));
     const c = $('shContinue'); if (c) c.onclick = () => resume(c.dataset.shResume);

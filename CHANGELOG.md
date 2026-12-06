@@ -1,5 +1,9 @@
 # Changelog
 
+## V147
+- Jeux sur clé USB : bouton « 💾 Clé USB ou dossier » sur l'accueil Android. Sur les télés sans sélecteur de dossier (Fire TV, Mi Box…), Kartouch lit directement les clés USB branchées (autorisation « Fichiers » demandée une fois). Rien n'est copié.
+- Messages clairs : pas de clé branchée, autorisation refusée (où l'accorder), clé illisible (formater en FAT32 / exFAT).
+
 ## V146
 - Android TV : Kartouch apparaît dans le lanceur de la télé (bannière 320×180), écran tactile facultatif.
 - Télécommande et clavier : les flèches déplacent le cadre comme la croix de la manette, Entrée valide. Dans un champ de texte, les flèches restent au texte ; en jeu, elles restent au jeu.

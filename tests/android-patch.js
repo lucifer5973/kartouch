@@ -37,6 +37,10 @@ module.exports = async function androidPatchTests(ok) {
         && /android\.hardware\.touchscreen" android:required="false"/.test(man) && (man.match(/android:banner="@drawable\/kt_tv_banner"/g) || []).length === 1
         && fs.readFileSync(path.join(main, 'res', 'drawable-xhdpi', 'kt_tv_banner.png')).readUInt32BE(16) === 320,
         'Android TV : lanceur TV, bannière 320×180, écran tactile facultatif, ajoutés une seule fois (V146)', man.slice(0, 900));
+      const L2 = fs.readFileSync(path.join(ROOT, 'android-plugin', 'JarvisLauncherPlugin.java'), 'utf8');
+      ok((man.match(/READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/g) || []).length === 1 && /alias = "storage"/.test(L2) && /public void usbVolumes\(PluginCall/.test(L2) && /public void scanPath\(PluginCall/.test(L2)
+        && /frameworkpackagestubs/.test(L2) && /catch \(ActivityNotFoundException e\) \{ call\.resolve\(new JSObject\(\)\.put\("unsupported", true\)\)/.test(L2) && /"USB_EXTERNAL"/.test(L2),
+        'Android : jeux sur clé USB lus directement sur les télés sans sélecteur de dossier (Fire TV), autorisation jusqu’à Android 12 (V147)');
       ok(/OnBackPressedCallback/.test(ma) && /KARTOUCH_BACK/.test(ma) && /moveTaskToBack\(true\)/.test(ma), 'Android : touche Retour (télécommande, téléphone) gérée par Kartouch avant de quitter (V146)');
     }
     ok((man.match(/android\.permission\.RECORD_AUDIO/g) || []).length === 1, 'Android : permission micro pour les appels vocaux, ajoutée une seule fois (V105)');

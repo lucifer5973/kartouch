@@ -88,6 +88,8 @@ const voicePerms = `
     <!-- Kartouch voice -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- V147 : lire les jeux d'une clé USB sur les télés (Fire TV, Android TV) — inutile à partir d'Android 13 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- /Kartouch voice -->`;
 manifest = manifest.replace(/(\s*<application[\s>])/, voicePerms + '$1');
 // Activité du lecteur intégré (plein écran, paysage)

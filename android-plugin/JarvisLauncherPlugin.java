@@ -1,5 +1,6 @@
 package com.jarvis.retroarcade;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -9,6 +10,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
@@ -20,7 +24,10 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.IOException;
 import java.io.ByteArrayOutputStream;
@@ -49,7 +56,10 @@ import java.util.regex.Pattern;
  *  2. découverte : apps installées capables d'ouvrir le fichier, reconnues par leur nom ;
  *  3. sinon erreur NO_ENGINE (l'interface propose d'installer l'émulateur).
  */
-@CapacitorPlugin(name = "JarvisLauncher")
+@CapacitorPlugin(name = "JarvisLauncher", permissions = {
+    // V147 — lire les jeux d'une clé USB sur les télés sans sélecteur de fichiers (Fire TV, certaines Android TV)
+    @Permission(alias = "storage", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+})
 public class JarvisLauncherPlugin extends Plugin {
 
     // ---------- Profils d'émulateurs ----------
@@ -223,7 +233,84 @@ public class JarvisLauncherPlugin extends Plugin {
     public void pickFolder(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, i, "onFolderPicked");
+        // V147 — beaucoup de télés (Fire TV, Mi Box…) n'ont pas de sélecteur de dossier, ou un faux qui ne fait rien :
+        // on le dit à l'interface, qui passe alors par la clé USB (usbVolumes / scanPath).
+        ResolveInfo ri = getContext().getPackageManager().resolveActivity(i, 0);
+        if (ri == null || ri.activityInfo == null || String.valueOf(ri.activityInfo.packageName).contains("frameworkpackagestubs")) {
+            call.resolve(new JSObject().put("unsupported", true)); return;
+        }
+        try { startActivityForResult(call, i, "onFolderPicked"); }
+        catch (ActivityNotFoundException e) { call.resolve(new JSObject().put("unsupported", true)); }
+    }
+
+    // ---------- V147 : clés USB et cartes mémoire, lues directement ----------
+    /** Liste les clés USB / cartes mémoire branchées (chemin lisible par Kartouch). */
+    @PluginMethod
+    public void usbVolumes(PluginCall call) {
+        JSArray out = new JSArray();
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+        try {
+            StorageManager sm = (StorageManager) getContext().getSystemService(android.content.Context.STORAGE_SERVICE);
+            if (sm != null) for (StorageVolume v : sm.getStorageVolumes()) {
+                if (!v.isRemovable() || !"mounted".equals(v.getState())) continue;
+                String path = null;
+                if (Build.VERSION.SDK_INT >= 30 && v.getDirectory() != null) path = v.getDirectory().getAbsolutePath();
+                else { try { path = (String) v.getClass().getMethod("getPath").invoke(v); } catch (Throwable t) { /* ancien Android */ } }
+                if (path != null && seen.add(path)) out.put(new JSObject().put("path", path).put("name", v.getDescription(getContext())));
+            }
+        } catch (Throwable t) { /* on essaie les chemins connus ci-dessous */ }
+        for (String p : new String[] { "/storage/usbotg", "/storage/usbdisk", "/mnt/usb", "/storage/usb" }) {
+            File f = new File(p);
+            if (f.isDirectory() && seen.add(p)) out.put(new JSObject().put("path", p).put("name", "USB"));
+        }
+        File storage = new File("/storage");
+        File[] kids = storage.listFiles();
+        if (kids != null) for (File k : kids) {
+            String n = k.getName();
+            if (n.matches("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}") && seen.add(k.getAbsolutePath())) out.put(new JSObject().put("path", k.getAbsolutePath()).put("name", "USB " + n));
+        }
+        call.resolve(new JSObject().put("volumes", out).put("sdk", Build.VERSION.SDK_INT));
+    }
+
+    /** Liste les fichiers d'une clé USB (lecture seule). Demande d'abord l'autorisation « Fichiers ». */
+    @PluginMethod
+    public void scanPath(PluginCall call) {
+        if (call.getString("path") == null) { call.reject("path manquant"); return; }
+        if (Build.VERSION.SDK_INT < 33 && getPermissionState("storage") != PermissionState.GRANTED) {
+            requestPermissionForAlias("storage", call, "onStoragePerm"); return;
+        }
+        doScanPath(call);
+    }
+
+    @PermissionCallback
+    private void onStoragePerm(PluginCall call) {
+        if (getPermissionState("storage") != PermissionState.GRANTED) { call.reject("PERMISSION", "Autorisation « Fichiers » refusée"); return; }
+        doScanPath(call);
+    }
+
+    private void doScanPath(PluginCall call) {
+        final File root = new File(call.getString("path"));
+        final int maxFiles = call.getInt("maxFiles", 5000);
+        getBridge().execute(() -> {
+            JSArray out = new JSArray();
+            walkFile(root, "", 0, out, maxFiles);
+            if (out.length() == 0 && (root.listFiles() == null))
+                call.reject("UNREADABLE", "Kartouch ne peut pas lire cette clé (autorisation ou format de la clé).");
+            else call.resolve(new JSObject().put("files", out));
+        });
+    }
+
+    private void walkFile(File dir, String prefix, int depth, JSArray out, int maxFiles) {
+        if (depth > 6 || out.length() >= maxFiles) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            if (out.length() >= maxFiles) return;
+            String n = f.getName();
+            if (n.startsWith(".") || ("Android".equals(n) && depth == 0) || "LOST.DIR".equals(n) || "System Volume Information".equals(n)) continue;
+            if (f.isDirectory()) walkFile(f, prefix + n + "/", depth + 1, out, maxFiles);
+            else out.put(new JSObject().put("uri", Uri.fromFile(f).toString()).put("name", n).put("size", f.length()).put("path", prefix + n));
+        }
     }
 
     @ActivityCallback
@@ -445,6 +532,8 @@ public class JarvisLauncherPlugin extends Plugin {
         String uriStr = call.getString("uri");
         if (uriStr == null) { call.reject("uri manquant"); return; }
         Uri game = Uri.parse(uriStr);
+        // V147 — un jeu lu directement sur une clé USB (file://) ne peut pas être confié à un autre émulateur.
+        if ("file".equals(game.getScheme())) { call.reject("USB_EXTERNAL", "Ce jeu est sur une clé USB : les émulateurs externes ne peuvent pas le lire. Copie-le dans l'appareil, ou joue à un jeu d'une console intégrée."); return; }
         PackageManager pm = getContext().getPackageManager();
         Activity act = getActivity();
         if (act == null) { call.reject("Activité Android indisponible"); return; }

@@ -1022,6 +1022,7 @@ async function testInstaller() {
   await require('./guide-cartouches')(ok, skip);
   await require('./fetes')(ok, skip);
   await require('./clavier-tv')(ok, skip);
+  await require('./usb-import')(ok, skip);
 }
 
 async function testCloud() {
