@@ -38,6 +38,7 @@ fs.writeFileSync(path.join(PKG_DIR, 'MainActivity.java'),
 `package ${APP_ID};
 
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -46,6 +47,17 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(JarvisBillingPlugin.class);
         registerPlugin(JarvisLauncherPlugin.class);
         super.onCreate(savedInstanceState);
+        // V146 — touche Retour (téléphone, tablette, télécommande Android TV) : Kartouch la gère d'abord
+        // (fermer une fenêtre, ouvrir le menu pause en jeu…). Sinon l'appli passe en arrière-plan.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) { moveTaskToBack(true); return; }
+                getBridge().getWebView().evaluateJavascript(
+                    "(window.KARTOUCH_BACK && window.KARTOUCH_BACK()) ? '1' : '0'",
+                    v -> { if (v == null || !v.contains("1")) moveTaskToBack(true); });
+            }
+        });
     }
 }
 `);
@@ -113,6 +125,28 @@ const authFilter = `
   fs.writeFileSync(MANIFEST, manifest);
 }
 console.log('✔ AndroidManifest.xml : <queries> ajouté');
+// V146 — Android TV : visible dans le lanceur de la télé (bannière), écran tactile non obligatoire.
+manifest = fs.readFileSync(MANIFEST, 'utf8');
+manifest = manifest.replace(/\s*<!-- Kartouch tv -->[\s\S]*?<!-- \/Kartouch tv -->/, '');
+manifest = manifest.replace(/(\s*<application[\s>])/, `
+    <!-- Kartouch tv -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <!-- /Kartouch tv -->$1`);
+if (!/android:banner=/.test(manifest)) manifest = manifest.replace(/<application\b/, '<application android:banner="@drawable/kt_tv_banner"');
+if (!/android\.intent\.category\.LEANBACK_LAUNCHER/.test(manifest)) {
+  manifest = manifest.replace(/(<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>)/, '$1\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />');
+}
+if (!/LEANBACK_LAUNCHER/.test(manifest)) fail('AndroidManifest.xml : lanceur principal introuvable (Android TV).');
+fs.writeFileSync(MANIFEST, manifest);
+{
+  const dir = path.join(ANDROID, 'app', 'src', 'main', 'res', 'drawable-xhdpi');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'assets', 'brand', 'tv-banner-320x180.png'), path.join(dir, 'kt_tv_banner.png'));
+}
+console.log('✔ Android TV : bannière, lanceur TV, écran tactile facultatif');
+
 
 // 4. Dépendance Google Play Billing
 let gradle = fs.readFileSync(GRADLE, 'utf8');

@@ -152,7 +152,33 @@
     if (edge('start', pressed(pads, START) && !pressed(pads, SELECT), now) && !topModal() && !inGame()) setTimeout(() => { if (!comboSince) window.KARTOUCH_SIMPLE?.openSettings?.(); }, 120);
     if (edge('y', pressed(pads, Y), now) && current?.dataset?.shPlay) window.KARTOUCH_SIMPLE?.toggleFav?.(current.dataset.shPlay);
   }
-  // Souris ou clavier : le cadre manette disparaît.
+  // V146 — clavier et télécommande Android TV : les flèches déplacent le cadre comme la croix de la manette,
+  // Entrée (bouton central) valide. En jeu, les touches restent au jeu.
+  const typing = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/checkbox|radio|button|submit|range/.test(el.type)));
+  const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const root = scope(); if (!root) return;
+    const d = KEYDIR[e.key];
+    if (d) {
+      if (typing(document.activeElement)) return;
+      if (document.activeElement?.tagName === 'SELECT' && (d === 'up' || d === 'down') && !current) return;
+      e.preventDefault();
+      if ((d === 'left' || d === 'right') && current?.tagName === 'SELECT') cycle(d === 'left' ? -1 : 1); else move(d);
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && !current && !typing(document.activeElement) && !/BUTTON|A|SELECT|INPUT/.test(document.activeElement?.tagName || '')) {
+      e.preventDefault(); activate();
+    }
+  });
+  // Touche Retour Android (téléphone, tablette, télécommande) : renvoie true si Kartouch l'a gérée.
+  window.KARTOUCH_BACK = () => {
+    if (topModal()) { back(); return true; }
+    if (inGame()) { toggleMenu(); return true; }
+    const all = document.querySelector('#simpleHome [data-sh-filter="all"]:not(.on)'); if (all) { all.click(); return true; }
+    return false;
+  };
+  // Souris : le cadre manette disparaît.
   document.addEventListener('mousedown', () => { if (current) { current.classList.remove('kt-pad-focus'); current = null; } }, true);
 
   function init(){ css(); requestAnimationFrame(tick); }

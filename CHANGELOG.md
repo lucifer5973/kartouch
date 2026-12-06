@@ -1,5 +1,10 @@
 # Changelog
 
+## V146
+- Android TV : Kartouch apparaît dans le lanceur de la télé (bannière 320×180), écran tactile facultatif.
+- Télécommande et clavier : les flèches déplacent le cadre comme la croix de la manette, Entrée valide. Dans un champ de texte, les flèches restent au texte ; en jeu, elles restent au jeu.
+- Touche Retour Android (téléphone, tablette, télécommande) : ferme d'abord la fenêtre ouverte, remet le filtre « Tous », puis seulement met l'appli en arrière-plan (au lieu de la quitter brutalement).
+
 ## V145
 - Thèmes des fêtes, automatiques selon la date : Noël (1er–26 déc.), Nouvel An (27 déc.–3 janv.), Nouvel An lunaire, Saint-Valentin (10–14 févr.), Pâques (date calculée), Fête de la musique (21 juin), Halloween (24–31 oct.).
 - Guirlande dessinée en pixels en haut de l'écran, flocons / confettis / cœurs / pétales / notes / feuilles sur l'accueil (jamais pendant une partie, rien avec « réduire les animations »), fond de la console aux couleurs de la fête et message à l'allumage (« Joyeux Noël ! »).

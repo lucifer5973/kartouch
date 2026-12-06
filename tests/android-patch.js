@@ -12,7 +12,7 @@ module.exports = async function androidPatchTests(ok) {
     fs.copyFileSync(path.join(ROOT, 'capacitor.config.json'), path.join(T, 'capacitor.config.json'));
     const A = path.join(T, 'android'), main = path.join(A, 'app', 'src', 'main');
     fs.mkdirSync(path.join(main, 'res', 'values'), { recursive: true });
-    fs.writeFileSync(path.join(main, 'AndroidManifest.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="x">\n        <activity android:name=".MainActivity" android:exported="true"/>\n    </application>\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n');
+    fs.writeFileSync(path.join(main, 'AndroidManifest.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="x">\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n');
     fs.writeFileSync(path.join(main, 'res', 'values', 'ic_launcher_background.xml'), '<resources><color name="ic_launcher_background">#FFFFFF</color></resources>');
     fs.writeFileSync(path.join(A, 'app', 'build.gradle'), 'apply plugin: "com.android.application"\nandroid {\n    namespace "com.kartouch.arcade"\n}\ndependencies {\n    implementation fileTree(dir: "libs")\n}\n');
     fs.writeFileSync(path.join(A, 'build.gradle'), 'buildscript {\n}\nallprojects {\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n');
@@ -31,6 +31,14 @@ module.exports = async function androidPatchTests(ok) {
     }
     ok((gradle.match(/LibretroDroid/g) || []).length === 1 && (gradle.match(/billingclient/g) || []).length === 1 && (fs.readFileSync(path.join(A, 'build.gradle'), 'utf8').match(/jitpack\.io/g) || []).length === 1 && (man.match(/<queries>/g) || []).length === 1,
       'Android : dépendances et dépôt JitPack ajoutés une seule fois (script relançable)', JSON.stringify({ lib: (gradle.match(/LibretroDroid/g) || []).length, bill: (gradle.match(/billing/g) || []).length, q: (man.match(/<queries>/g) || []).length, gradle }));
+    { // V146 — Android TV + touche Retour gérée par Kartouch
+      const ma = fs.readFileSync(path.join(pkg, 'MainActivity.java'), 'utf8');
+      ok((man.match(/LEANBACK_LAUNCHER/g) || []).length === 1 && (man.match(/android\.software\.leanback" android:required="false"/g) || []).length === 1
+        && /android\.hardware\.touchscreen" android:required="false"/.test(man) && (man.match(/android:banner="@drawable\/kt_tv_banner"/g) || []).length === 1
+        && fs.readFileSync(path.join(main, 'res', 'drawable-xhdpi', 'kt_tv_banner.png')).readUInt32BE(16) === 320,
+        'Android TV : lanceur TV, bannière 320×180, écran tactile facultatif, ajoutés une seule fois (V146)', man.slice(0, 900));
+      ok(/OnBackPressedCallback/.test(ma) && /KARTOUCH_BACK/.test(ma) && /moveTaskToBack\(true\)/.test(ma), 'Android : touche Retour (télécommande, téléphone) gérée par Kartouch avant de quitter (V146)');
+    }
     ok((man.match(/android\.permission\.RECORD_AUDIO/g) || []).length === 1, 'Android : permission micro pour les appels vocaux, ajoutée une seule fois (V105)');
     const res = path.join(main, 'res');
     const sizes = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'].every(d => ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'].every(f => fs.existsSync(path.join(res, 'mipmap-' + d, f))));

@@ -1021,6 +1021,7 @@ async function testInstaller() {
   await require('./plein-ecran-fenetres')(ok, skip);
   await require('./guide-cartouches')(ok, skip);
   await require('./fetes')(ok, skip);
+  await require('./clavier-tv')(ok, skip);
 }
 
 async function testCloud() {
